@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hayat</title>
+<meta name="description" content="Hayatını hafta hafta gör, geleceğini gün gün yaşa.">
+<meta name="theme-color" content="#EEF2F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F171D" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hayat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: tek sütun almanak — üstte tez ve sayılar, ortada 52 sütunluk hafta tablosu, altta seçili hafta ve dönüm noktaları */
+:root{
+  --bg:#EEF2F4; --surface:#FFFFFF; --fg:#13212B; --muted:#5B6B76; --line:#D3DCE2;
+  --accent:#1F6E8C; --goal:#C4861A; --empty:#C9D3DA;
+  --era1:#9CB8C7; --era2:#6F98AE; --era3:#4A7C96; --era4:#24546E;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F171D; --surface:#16212A; --fg:#E4ECF0; --muted:#8FA2AE; --line:#26343F;
+  --accent:#5DB3D3; --goal:#E3A940; --empty:#2A3945;
+  --era1:#35576A; --era2:#467189; --era3:#5B8DA8; --era4:#86B6CE; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F171D; --surface:#16212A; --fg:#E4ECF0; --muted:#8FA2AE; --line:#26343F;
+  --accent:#5DB3D3; --goal:#E3A940; --empty:#2A3945;
+  --era1:#35576A; --era2:#467189; --era3:#5B8DA8; --era4:#86B6CE; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:32px}
+header{display:grid;gap:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,6vw,58px);line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stat{background:var(--surface);padding:14px 16px;display:grid;gap:2px}
+.stat b{font-family:var(--display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.goal b{color:var(--goal)}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.board{display:grid;gap:12px}
+.board-head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:500 12.5px var(--body);background:var(--surface);color:var(--muted);border:0;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.canvas-box{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 14px 40px}
+canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font:500 12px var(--mono);padding:5px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-130%)}
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.lower{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
+.panel h2{font-family:var(--display);font-size:20px;font-weight:700;margin:0}
+.panel .sub{font-family:var(--mono);font-size:12px;color:var(--muted)}
+textarea,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.saved{font-size:12px;color:var(--muted);min-height:1em}
+.ms-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ms-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.ms-list li:last-child{border-bottom:0}
+.ms-date{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;min-width:84px}
+.ms-label{overflow-wrap:anywhere}
+.ms-label small{color:var(--goal);font-weight:600;margin-left:6px}
+.ms-list button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px}
+.ms-list button:hover{color:var(--fg);background:var(--bg)}
+.ms-form{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px}
+@media (max-width:480px){.ms-form{grid-template-columns:minmax(0,1fr)}}
+.btn{font:600 13px var(--body);background:var(--fg);color:var(--bg);border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+.note{font-size:12.5px;color:var(--muted);max-width:70ch;margin:0}
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:18px}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.sim-head h2{font-family:var(--display);font-size:24px;font-weight:700;margin:0}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px}
+@media (max-width:760px){.sim-grid{grid-template-columns:minmax(0,1fr)}}
+.levers{display:grid;gap:14px;align-content:start}
+.lever{display:grid;gap:4px}
+.lever-top{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.lever-top output{font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--accent)}
+.lever input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+.group-lbl{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+details.assume{font-size:13px;color:var(--muted)}
+details.assume summary{cursor:pointer}
+.assume-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.assume-grid label{display:grid;gap:3px;font-size:12px}
+.assume-grid input{padding:6px 8px;font-size:13px}
+.results{display:grid;gap:10px;align-content:start}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.res .k{font-size:12.5px;color:var(--muted)}
+.res .v{font-family:var(--display);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;grid-column:1}
+.res .d{grid-column:2;grid-row:1 / span 2;align-self:center;font:500 12px var(--mono);padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.res .d.up{color:var(--accent)}
+.res .d.down{color:var(--goal)}
+.selves{display:grid;gap:12px;justify-items:center;background:var(--bg);border-radius:12px;padding:16px}
+.self{display:grid;gap:6px;justify-items:center;min-width:0;width:100%}
+.self h3{font-family:var(--display);font-size:20px;font-weight:700;margin:0}
+.self .when{font:500 12px var(--mono);color:var(--muted)}
+.self svg{width:100%;max-width:420px;height:auto;border-radius:10px;display:block}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px}
+.chips span{font:500 11.5px var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.timebar{grid-column:1 / -1;display:grid;gap:4px}
+.timebar .lever-top{font-size:13px}
+.timebar input{padding:0;border:0;background:none;accent-color:var(--accent);width:100%}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.phases{grid-template-columns:minmax(0,1fr)}}
+.phase{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;min-width:0}
+.ph-top{display:grid;gap:2px}
+.ph-top b{font-family:var(--display);font-size:16px}
+.ph-top span{font-size:12px;color:var(--muted)}
+.ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ph-grid div{display:grid;gap:1px;min-width:0}
+.ph-grid span{font-size:11.5px;color:var(--muted)}
+.ph-grid b{font:600 13.5px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ph-grid b.neg{color:var(--goal)}
+.ticks{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--muted);gap:6px;flex-wrap:wrap}
+.assume-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
+.viz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.viz{grid-template-columns:minmax(0,1fr)}}
+.viz-box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:10px;min-width:0;align-content:start}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.viz-head b{font-family:var(--display);font-size:16px}
+.viz-head span{font-size:11.5px;color:var(--muted)}
+.viz-head span i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.dt{display:grid;gap:7px}
+.dt-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:2px 10px;align-items:center}
+.dt-name{font-size:12.5px;overflow-wrap:anywhere}
+.dt-track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.dt-bar{height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.dt-bar.open{background:var(--goal)}
+.dt-lbl{grid-column:1 / -1;font:500 11px var(--mono);color:var(--muted)}
+.dtab{border-collapse:collapse;font-size:12.5px;width:100%;margin-top:8px}
+.dtab th{text-align:left;font-weight:600;color:var(--muted);padding:4px 6px;font-size:11.5px}
+.dtab td{padding:3px 6px;border-top:1px solid var(--line)}
+.dtab input{padding:5px 6px;font-size:12.5px;min-width:76px}
+.sim-head .seg button{padding:6px 10px}
+.self{position:relative}
+.toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-8px);width:min(88%,360px);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:grid;gap:2px;font-size:13.5px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast time{font:500 11px var(--mono);color:var(--muted)}
+.toast.big{border-left-color:var(--goal);font-weight:600;font-size:15px}
+.toast.bad{border-left-color:#C0503A}
+.tb-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tb-row .tb-label{flex:1;min-width:160px}
+#playBtn{min-width:104px}
+.timebar .ticks{position:relative;height:16px;display:block}
+.timebar .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.timebar .ticks span.first{transform:none}.timebar .ticks span.last{transform:translateX(-100%)}
+.lifelog{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px}
+.ll-h{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+#lifeLog{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+#lifeLog li{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:13px;line-height:1.35}
+#lifeLog li:first-child{font-weight:600}
+#lifeLog time{font:500 11.5px var(--mono);color:var(--muted);padding-top:1px}
+#lifeLog li.big span{color:var(--goal)}
+#lifeLog li.bad span{color:#C0503A}
+#lifeLog li.muted{grid-template-columns:1fr;color:var(--muted)}
+@media (max-width:520px){#lifeLog li{grid-template-columns:1fr;gap:0}.ticks span{font-size:10px}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;background:var(--bg);border-radius:12px;padding:16px;align-items:start}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.app .timebar{grid-column:1 / -1}
+.stage{position:sticky;top:12px;min-width:0}
+@media (max-width:860px){.stage{position:static}}
+.hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.hud{grid-template-columns:minmax(0,1fr)}}
+.hc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:7px;align-content:start;min-width:0}
+.hc-now{grid-column:1 / -1;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+@media (max-width:520px){.hc-now{grid-template-columns:minmax(0,1fr)}}
+.hn-l{display:grid}.hn-day{font:500 12px var(--mono);color:var(--muted);text-transform:capitalize}
+.hn-big{font-family:var(--display);font-size:24px;line-height:1.1;white-space:nowrap}
+.hn-r{display:grid;gap:4px;font-size:12.5px}.hn-r small{color:var(--muted);font-size:12px}
+.hc-month{grid-column:1 / -1}
+.hc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hc-h b{font-family:var(--display);font-size:15px}.hc-h span{font:500 11px var(--mono);color:var(--muted)}
+.hc-f{font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+.bar{height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar.thin{height:4px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar.good i{background:#3E8E5A}.bar.warn i{background:var(--goal)}.bar.ghost i{background:var(--empty)}
+.ledger,.debts{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ledger li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--muted);align-items:baseline}
+.ledger li.ok{color:var(--fg)}
+.ledger .dy{font:500 11px var(--mono);text-align:right}
+.ledger li.ok .dy::before{content:"✓ ";color:#3E8E5A}
+.ledger b{font:600 12.5px var(--mono);white-space:nowrap}
+.ledger li:not(.ok) b{opacity:.5}
+b.pos{color:#3E8E5A}b.neg{color:var(--fg)}
+.big2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px}
+.big2 span{color:var(--muted)}.big2 b{font:700 15px var(--mono);white-space:nowrap}
+.big2 b.warn{color:var(--goal)}.big2 b.good,.debts li.closed b{color:#3E8E5A}
+.debts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12px}
+.debts li .bar{grid-column:1 / -1;height:5px}
+.debts .dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.debts b{font:600 12px var(--mono);white-space:nowrap}
+.mt{display:grid;gap:3px}.mt-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.mt-top span{color:var(--muted)}.mt-top b{font:600 12px var(--mono);white-space:nowrap}
+.ph-prog{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.ph-prog i{display:block;height:100%;width:0;background:var(--accent)}
+.phase.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.dt-track{position:relative}
+#debtTimeline .dt-track::after{content:"";position:absolute;top:0;bottom:0;width:2px;left:var(--cur,100%);background:var(--fg);opacity:.8}
+.hc-me{grid-column:1 / -1;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 14px}.hc-me .hc-h{grid-column:1 / -1}
+.set-h{font-family:var(--display);font-size:18px;margin:4px 0 -6px}.set-h span{font:500 12px var(--body);color:var(--muted);margin-left:6px}
+.legend-fig{font-size:13px;color:var(--muted)}.legend-fig summary{cursor:pointer}
+.legend i.ring{background:none;border:2px solid var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* Uygulama kabuğu: üst çubuk, sekmeler, alt menü, güvenli alanlar */
+html{-webkit-text-size-adjust:100%}
+body{margin:0;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+.shell{min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.tb-in{max-width:1100px;margin:0 auto;display:flex;align-items:baseline;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.brand{font-family:var(--display);font-size:21px;letter-spacing:-.01em}
+#topSub{font:500 12px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(92px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+.tabpanel{display:none;gap:18px;min-width:0;align-content:start}
+.tabpanel.on{display:grid;animation:tabIn .25s ease}
+@keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabbar button{background:none;border:0;display:grid;justify-items:center;gap:2px;color:var(--muted);font:500 11px var(--body);padding:5px 0;cursor:pointer;border-radius:10px}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current="page"]{color:var(--accent)}
+.tabbar button[aria-current="page"] svg{stroke-width:2.3}
+.tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (min-width:900px){.tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:440px;border:1px solid var(--line);border-radius:18px;padding:6px 8px;box-shadow:0 10px 30px rgba(0,0,0,.12)}}
+.demo-banner{background:var(--surface);border:1px dashed var(--goal);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+.tabpanel > .sim-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.stage{top:64px}
+@media (max-width:860px){.app .stage{order:1}.app .timebar{order:2}.app .hud{order:3}}
+#tab-ayar .levers{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+#tab-para .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.prof{display:grid;gap:10px}
+.prof h2{margin:0}
+.prof textarea{width:100%;box-sizing:border-box;font:13px var(--mono);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg);resize:vertical}
+.prof-btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+.btn.danger{color:#C0503A}
+label.btn{display:inline-flex;align-items:center}
+.timebar .ticks{height:30px}
+.timebar .ticks span:nth-child(2){top:14px}
+
+</style>
+</head>
+<body>
+
+
+<div class="shell">
+<header class="topbar"><div class="tb-in"><b class="brand">Hayat</b><span id="topSub"></span></div></header>
+<main id="main">
+  <div class="demo-banner" id="demoBanner" hidden>Örnek verilerle açıldı. Kendi profilini yüklemek için <button type="button" class="linkbtn" data-goto="ayar">Ayarlar → Profil</button>.</div>
+  <section class="tabpanel on" id="tab-yasa" aria-label="Yaşa"></section>
+  <section class="tabpanel" id="tab-para" aria-label="Para"></section>
+  <section class="tabpanel" id="tab-hafta" aria-label="Haftalar"></section>
+  <section class="tabpanel" id="tab-ayar" aria-label="Ayarlar"></section>
+</main>
+<nav class="tabbar" aria-label="Bölümler">
+  <button type="button" data-tab="yasa" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="3.2"/><path d="M5.5 21v-3.5a6.5 6.5 0 0 1 13 0V21"/></svg><span>Yaşa</span></button>
+  <button type="button" data-tab="para"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg><span>Para</span></button>
+  <button type="button" data-tab="hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><rect x="14" y="14" width="6" height="6" rx="1.2"/></svg><span>Haftalar</span></button>
+  <button type="button" data-tab="ayar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Ayarlar</span></button>
+</nav>
+</div>
+<template id="profileTpl">
+  <div class="panel prof" id="profPanel">
+    <h2>Profil ve yedek</h2>
+    <p class="sub" id="profState"></p>
+    <label class="sub" for="profCode">Kurulum kodu veya profil dosyasının içeriği</label>
+    <textarea id="profCode" rows="3" placeholder="Kurulum kodunu buraya yapıştır"></textarea>
+    <div class="prof-btns">
+      <button type="button" class="btn" id="profLoad">Profili yükle</button>
+      <button type="button" class="btn ghost" id="bkSave">Yedeği indir</button>
+      <label class="btn ghost" for="bkFile">Yedekten geri yükle<input type="file" id="bkFile" accept="application/json,.json" hidden></label>
+      <button type="button" class="btn ghost danger" id="bkReset">Her şeyi sıfırla</button>
+    </div>
+    <p class="note" id="profMsg" role="status"></p>
+  </div>
+</template>
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span id="birthTxt"></span> · Her kare bir hafta · Her satır bir yaş</div>
+    <h1>Hayatın, <em>hafta hafta</em>.</h1>
+    <p class="lede">Bir ömür birkaç bin haftadan oluşur. Aşağıdaki tabloda dolu kareler yaşanmış haftaları, yanıp sönen kare bu haftayı, sarı kareler dönüm noktalarını gösterir. Bir kareye dokun: o haftanın tarihini gör, not bırak.</p>
+  </header>
+
+  <section class="stats" aria-label="Özet">
+    <div class="stat"><b id="sLived">–</b><span>yaşanan hafta</span></div>
+    <div class="stat"><b id="sLeft">–</b><span id="sLeftLbl">kalan hafta (80 yaşa kadar)</span></div>
+    <div class="stat goal"><b id="sGoal">–</b><span id="sGoalLbl">hafta: düğüne</span></div>
+    <div class="stat"><b id="sSummers">–</b><span>kalan yaz</span></div>
+  </section>
+
+  <section class="board">
+    <div class="board-head">
+      <div class="legend" aria-label="Renkler">
+        <span><i style="background:var(--era1)"></i>Çocukluk</span>
+        <span><i style="background:var(--era2)"></i>Okul</span>
+        <span><i style="background:var(--era3)"></i>Üniversite</span>
+        <span><i style="background:var(--era4)"></i>Avukatlık</span>
+        <span><i style="background:var(--goal)"></i>Dönüm noktası</span>
+        <span><i style="background:var(--empty)"></i>Gelecek</span>
+        <span><i class="ring"></i>Simülatör tahmini</span>
+      </div>
+      <div class="seg" role="group" aria-label="Ömür ufku">
+        <button type="button" id="h80" aria-pressed="true">80 yıl</button>
+        <button type="button" id="h90" aria-pressed="false">90 yıl</button>
+      </div>
+    </div>
+    <div class="canvas-box" id="box">
+      <canvas id="cv" aria-label="Hayat haftaları tablosu" role="img"></canvas>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="note">Dönem sınırları yaklaşık: üniversite 18, avukatlık 26 yaşından başlıyor. Dönüm noktalarını aşağıdan değiştirebilirsin.</p>
+  </section>
+
+  <section class="sim" aria-labelledby="simTitle">
+    <div class="sim-head">
+      <h2 id="simTitle">Gelecek simülatörü · 2027</h2>
+      <div class="seg" role="group" aria-label="Ekonomik senaryo">
+        <button type="button" data-scn="0" aria-pressed="true">Normal</button>
+        <button type="button" data-scn="1" aria-pressed="false">Zor dönem</button>
+        <button type="button" data-scn="2" aria-pressed="false">Kriz</button>
+      </div>
+      <span class="sub" id="simTarget" style="font-family:var(--mono);font-size:12px;color:var(--muted);flex-basis:100%"></span>
+    </div>
+    <div class="app">
+      <div class="stage">
+        <div class="self">
+          <h3 id="futTitle">Sen</h3>
+          <div class="when" id="futWhen"></div>
+          <svg id="fig" viewBox="0 0 400 520" role="img" aria-label="Seçtiğin tarihteki halin"></svg>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="hud" id="hud" aria-label="O günün durumu"></div>
+      <div class="timebar">
+        <div class="tb-row">
+          <button type="button" class="btn" id="playBtn" aria-pressed="false">▶ Yaşa</button>
+          <div class="seg" role="group" aria-label="Hız"><button type="button" data-speed="1" aria-pressed="false">Yavaş</button><button type="button" data-speed="2" aria-pressed="true">Normal</button><button type="button" data-speed="5" aria-pressed="false">Hızlı</button><button type="button" data-speed="15" aria-pressed="false">Çok hızlı</button></div>
+          <div class="lever-top tb-label"><label for="tSlider">Zamanda ilerle</label><output id="oTime"></output></div>
+        </div>
+        <input type="range" id="tSlider" min="0" max="394" step="1" value="394">
+        <div class="ticks" id="tTicks" aria-hidden="true"></div>
+        <div class="lifelog"><div class="ll-h">Hayat akışı</div><ul id="lifeLog" aria-live="off"></ul></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:-6px">"Yaşa"ya bas: hayatın bugünden itibaren gün gün akar. Normal hızda saniyede 2 gün geçer, yıl yaklaşık 3,5 dakika sürer. Sağdaki panel o günü gösterir: ayın defteri (maaş 1'inde, sabit müvekkil ücreti 5'inde, taksitler ve eşinin maaşı 15'inde, tahsilatlar 20'sinde), cüzdan, her borcun kalanı ve senin göstergelerin. Aşağıdaki dönem kartları, grafik ve borç çizelgesi de aynı gün imleciyle birlikte ilerler. Ayarları oynatırken değiştirebilirsin; hayat yeni ayarlarla akmaya devam eder.</p>
+    <details class="legend-fig"><summary>Figürde ne neyi gösterir?</summary><p>Elindeki çanta borcun yükünü, duruş ve omuzlar borç baskısını gösterir. Gözler, ten ve gülümseme uyku ve enerjiye göre değişir. Nişandan sonra parmağında yüzük ve duvarda fotoğraf, düğünden sonra yakasında çiçek, büyüyen fotoğraf ve yeni evin saksısı belirir. Pencereden mevsim, düğünden sonra da araba (takı ve birikim yettikçe netleşir) görünür. Arkadaki insanlar çevreni, konuşma balonu İngilizceni, eskiz defteri çizimi gösterir.</p></details>
+
+    <div class="phases" id="phases" aria-label="Dönem planı"></div>
+
+    <div class="viz">
+      <div class="viz-box">
+        <div class="viz-head"><b>Ay ay para</b><span><i style="background:var(--era1)"></i>ayın artanı <i style="background:var(--goal)"></i>açık / toplam borç <i style="background:var(--accent)"></i>birikim</span></div>
+        <div style="overflow-x:auto"><svg id="chart" viewBox="0 0 640 230" style="width:100%;min-width:520px;height:auto" role="img" aria-label="Aylık artan, borç ve birikim grafiği"></svg></div>
+      </div>
+      <div class="viz-box">
+        <div class="viz-head"><b>Hangi borç ne zaman kapanır</b>
+          <div class="seg" role="group" aria-label="Kapama sırası">
+            <button type="button" data-strat="rate" aria-pressed="true">Önce yüksek faiz</button>
+            <button type="button" data-strat="small" aria-pressed="false">Önce küçük borç</button>
+          </div>
+        </div>
+        <div id="debtTimeline" class="dt"></div>
+        <details class="assume">
+          <summary>Borç tablosu (kalan, taksit, aylık faiz düzenlenebilir)</summary>
+          <div style="overflow-x:auto"><table class="dtab"><thead><tr><th>Borç</th><th>Kalan (TL)</th><th>Taksit</th><th>Faiz %</th></tr></thead><tbody id="debtRows"></tbody></table></div>
+          <p style="margin:8px 0 0">Kalan borç, aylık taksit ve aylık faiz oranını kendi bilgilerinle güncelle. Faiz oranı bilinmiyorsa kredi kartı için yaklaşık %4,25, ihtiyaç kredisi için %3,5 makul bir başlangıçtır.</p>
+          <button type="button" class="btn" id="debtReset" style="margin-top:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line)">Tabloyu sıfırla</button>
+        </details>
+      </div>
+    </div>
+
+    <h3 class="set-h">Ayarlar <span>oynatırken değiştirebilirsin</span></h3>
+    <div class="sim-grid">
+      <div class="levers">
+        <div class="group-lbl">Gelir</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvFee">Mevcut iş akışından aylık tahsilat</label><output id="oFee"></output></div>
+          <input type="range" id="lvFee" min="0" max="300000" step="10000">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvClient"><span class="lb-client">Sabit müvekkil</span> aylık ücreti, KDV dahil (Ocak 2027'den)</label><output id="oClient"></output></div>
+          <input type="range" id="lvClient" min="10000" max="150000" step="5000">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvNet">Yeni müvekkil ve çevre görüşmesi (haftada)</label><output id="oNet"></output></div>
+          <input type="range" id="lvNet" min="0" max="10" step="1">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvConv">Görüşmeden dosyaya dönüşüm</label><output id="oConv"></output></div>
+          <input type="range" id="lvConv" min="0" max="40" step="5">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvCaseFee">Yeni dosyada ortalama tahsilat</label><output id="oCaseFee"></output></div>
+          <input type="range" id="lvCaseFee" min="5000" max="100000" step="5000">
+        </div>
+        <div class="group-lbl">Borç ve birikim</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvShare">Ay sonu artanın borca giden payı</label><output id="oShare"></output></div>
+          <input type="range" id="lvShare" min="0" max="100" step="10">
+        </div>
+        <div class="group-lbl">Düğün ve araba</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvTaki">Düğün takıları (bugünkü değeriyle)</label><output id="oTaki"></output></div>
+          <input type="range" id="lvTaki" min="0" max="2000000" step="50000">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvCar">Hedef araba fiyatı (bugünkü)</label><output id="oCar"></output></div>
+          <input type="range" id="lvCar" min="500000" max="4000000" step="100000">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvWed">Düğün masrafına senin payın</label><output id="oWed"></output></div>
+          <input type="range" id="lvWed" min="0" max="1000000" step="25000">
+        </div>
+        <div class="group-lbl">Ekonomi</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvInf">Aylık enflasyon (varsayım)</label><output id="oInf"></output></div>
+          <input type="range" id="lvInf" min="0" max="6" step="0.25">
+        </div>
+        <div class="group-lbl">Gelişim</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvEng">İngilizce (haftada saat)</label><output id="oEng"></output></div>
+          <input type="range" id="lvEng" min="0" max="10" step="0.5">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvDraw">Karakalem (haftada saat)</label><output id="oDraw"></output></div>
+          <input type="range" id="lvDraw" min="0" max="7" step="0.5">
+        </div>
+        <div class="group-lbl">Uyku ve enerji</div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvSleep">Bugün gecede kaç saat uyuyorsun?</label><output id="oSleep"></output></div>
+          <input type="range" id="lvSleep" min="4" max="9" step="0.25">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvStep">Her hafta yatışı kaç dakika öne çek</label><output id="oStep"></output></div>
+          <input type="range" id="lvStep" min="0" max="30" step="5">
+        </div>
+        <div class="lever">
+          <div class="lever-top"><label for="lvReg">Haftada kaç gece aynı saatte yat</label><output id="oReg"></output></div>
+          <input type="range" id="lvReg" min="0" max="7" step="1">
+        </div>
+        <details class="assume">
+          <summary>Varsayımlar (gelir, gider, kira)</summary>
+          <div class="assume-grid">
+            <label>Sabit gider, taksit hariç (TL)<input type="number" id="aFixed" min="0" step="1000"></label>
+            <label>Maaş (TL)<input type="number" id="aSalary" min="0" step="1000"></label>
+            <label>Bugünkü kira + aidat<input type="number" id="aRentNow" min="0" step="1000"></label>
+            <label>Düğünden sonra kira<input type="number" id="aRentNew" min="0" step="1000"></label>
+            <label>Eşinin ortak bütçeye katkısı<input type="number" id="aSpouse" min="0" step="1000"></label>
+            <label>Evlilikle artan yaşam gideri<input type="number" id="aExtra" min="0" step="1000"></label>
+          </div>
+          <p style="margin:8px 0 0">Giderler ve araba fiyatı aylık enflasyonla, takıların değeri de altının enflasyonu izlediği varsayımıyla artar. "Zor dönem" tahsilatı %25, "Kriz" %40 düşürür ve enflasyonu artırır. Düğünden sonra kira yeni tutara çıkar, eşinin geliri ortak bütçeye girer. Sabit müvekkil ücreti KDV dahil girilir; gelire KDV hariç tutar yazılır. Araba hesaba harcama olarak girmez; ekran yalnız takı ve birikimin arabaya ne zaman yettiğini gösterir. Bu kaba bir hesaptır, banka ödeme planının yerini tutmaz.</p>
+        </details>
+        <button type="button" class="btn" id="simReset" style="justify-self:start;background:var(--bg);color:var(--fg);border:1px solid var(--line)">Bugünkü gidişe dön</button>
+      </div>
+      <div class="results" aria-live="polite">
+        <div class="res"><span class="k" id="rFunnelK">Yeni görüşmelerden gelen tahsilat</span><span class="v" id="rFunnel">–</span><span class="d" id="dFunnel"></span></div>
+        <div class="res"><span class="k">Düğün günü (3 Temmuz 2027)</span><span class="v" id="rWed">–</span><span class="d" id="dWed"></span></div>
+        <div class="res"><span class="k" id="rCarK">Araba (düğünde)</span><span class="v" id="rCar">–</span><span class="d" id="dCar"></span></div>
+        <div class="res"><span class="k">Düğünden sonra hanenin aylık artanı (ilk ay)</span><span class="v" id="rHome">–</span><span class="d" id="dHome"></span></div>
+        <div class="res"><span class="k">Arabayı kredisiz alabileceğin ilk ay</span><span class="v" id="rReady">–</span><span class="d" id="dReady"></span></div>
+        <div class="res"><span class="k">Tüm borçlar biter</span><span class="v" id="rDebt">–</span><span class="d" id="dDebt"></span></div>
+        <div class="res"><span class="k">Açık veren ay (Aralık 2027'ye kadar)</span><span class="v" id="rDef">–</span><span class="d" id="dDef"></span></div>
+        <div class="res"><span class="k">Faize giden (Aralık 2027'ye kadar)</span><span class="v" id="rInt">–</span><span class="d" id="dInt"></span></div>
+        <div class="res"><span class="k">31 Aralık 2027'de birikim ve takı</span><span class="v" id="rEnd">–</span><span class="d" id="dEnd"></span></div>
+        <div class="res"><span class="k">İngilizce, yıl sonunda (tahmini seviye)</span><span class="v" id="rEng">–</span><span class="d" id="dEng"></span></div>
+        <div class="res"><span class="k">Yıl sonuna kadar görüşülen yeni kişi</span><span class="v" id="rNet">–</span><span class="d" id="dNet"></span></div>
+        <div class="res"><span class="k">Gecede 7 saate ulaşırsın</span><span class="v" id="rSleep">–</span><span class="d" id="dSleep"></span></div>
+        <div class="res"><span class="k">Yıl sonuna kadar karakalem</span><span class="v" id="rDraw">–</span><span class="d" id="dDraw"></span></div>
+      </div>
+    </div>
+    <p class="note">Rozetler, profilindeki "bugünkü gidişe" göre farkı gösterir. İngilizce için her seviyeye yaklaşık 200 saat sayılır. Uyku hedefi yetişkinler için önerilen en az 7 saattir.</p>
+  </section>
+
+  <section class="lower">
+    <div class="panel" aria-live="polite">
+      <div class="sub" id="selSub">Bu hafta</div>
+      <h2 id="selTitle">–</h2>
+      <div id="selMs" class="sub" hidden></div>
+      <label for="noteTxt" class="sub">Bu haftanın notu</label>
+      <textarea id="noteTxt" placeholder="Bu hafta ne oldu? Bir cümle yeter."></textarea>
+      <div class="saved" id="saved"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Dönüm noktaları</h2>
+      <ul class="ms-list" id="msList"></ul>
+      <form class="ms-form" id="msForm">
+        <input type="date" id="msDate" required aria-label="Tarih">
+        <input type="text" id="msLabel" required placeholder="Ne oldu / ne olacak?" aria-label="Açıklama">
+        <button class="btn" type="submit">Ekle</button>
+      </form>
+    </div>
+  </section>
+
+  <p class="note">Bütün verilerin yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez. Ayarlar sekmesinden yedek alabilirsin.</p>
+</div>
+
+<script>
+(function(){
+  const PDEF = {birth: "1995-01-01",
+    ms: [{d: "1995-01-01", l: "Doğum"}, {d: "2027-01-30", l: "Nişan"}, {d: "2027-07-03", l: "Düğün", goal: true}],
+    debts: [{id: "kk1", name: "Kredi kartı", bal: 120000, pay: 9000, rate: 4.25}, {id: "iht", name: "İhtiyaç kredisi", bal: 80000, pay: 12000, rate: 3.5},
+      {id: "teb", name: "Kredili mevduat hesabı", bal: 30000, pay: 4000, rate: 4.25}, {id: "aile", name: "Aileden borç (faizsiz)", bal: 50000, pay: 5000, rate: 0}],
+    base: {}, start: {}, labels: {salary: "Maaş", client: "Sabit müvekkil"}};
+  const PKEY = "hh-profile";
+  function decodeProfile(code){
+    code = String(code || "").trim();
+    if (code.startsWith("{")) return JSON.parse(code);
+    const b = code.replace(/^.*kur=/, "").replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function installProfile(p){
+    if (!p || typeof p !== "object" || !p.birth) throw new Error("profil");
+    localStorage.setItem(PKEY, JSON.stringify(p));
+    ["hh-ms2", "hh-sim5"].forEach(k => localStorage.removeItem(k));
+  }
+  let PROFILE_RAW = null;
+  try{
+    const m = location.hash.match(/kur=([A-Za-z0-9_\-]+)/);
+    if (m){ installProfile(decodeProfile(m[1])); history.replaceState(null, "", location.pathname + location.search); }
+  }catch(e){}
+  try{ PROFILE_RAW = JSON.parse(localStorage.getItem(PKEY) || "null"); }catch(e){}
+  const P = Object.assign({}, PDEF, PROFILE_RAW || {}), LB = Object.assign({}, PDEF.labels, (PROFILE_RAW && PROFILE_RAW.labels) || {});
+  window.addEventListener("hashchange", () => { if (/kur=/.test(location.hash)) location.reload(); });
+  window.__hh = {decodeProfile, installProfile, demo: !PROFILE_RAW, LB, P};
+  const BIRTH = new Date(P.birth + "T00:00:00"), BY = BIRTH.getFullYear();
+  const DAY = 86400000;
+  const DEFAULT_MS = P.ms;
+  const store = {
+    get(k, fb){ try{ const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); }catch(e){ return fb; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  };
+  let horizon = store.get("hh-horizon", 80);
+  let milestones = store.get("hh-ms2", DEFAULT_MS);
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  // Bir tarihin tablo konumu: satır = yaş, sütun = son doğum gününden beri geçen hafta
+  function birthdayOf(year){ return new Date(year, BIRTH.getMonth(), BIRTH.getDate()); }
+  function pos(date){
+    let y = date.getFullYear() - BY;
+    if (date < birthdayOf(date.getFullYear())) y--;
+    const last = birthdayOf(BY + y);
+    const c = Math.min(51, Math.floor((date - last) / DAY / 7));
+    return {r:y, c:c};
+  }
+  function weekRange(r, c){
+    const start = new Date(birthdayOf(BY + r).getTime() + c * 7 * DAY);
+    let end = new Date(start.getTime() + 6 * DAY);
+    if (c === 51) end = new Date(birthdayOf(BY + 1 + r).getTime() - DAY);
+    return {start, end};
+  }
+  const fmt = new Intl.DateTimeFormat("tr-TR", {day:"numeric", month:"long", year:"numeric"});
+  const fmtS = new Intl.DateTimeFormat("tr-TR", {day:"2-digit", month:"2-digit", year:"numeric"});
+  const now = pos(today);
+  const key = (r,c) => r + "-" + c;
+
+  function eraVar(r){ return r < 7 ? "--era1" : r < 18 ? "--era2" : r < 26 ? "--era3" : "--era4"; }
+  function msMap(){
+    const m = {};
+    milestones.forEach(x => { const d = new Date(x.d + "T00:00:00"); if (isNaN(d) || d < BIRTH) return; const p = pos(d); (m[key(p.r,p.c)] ||= []).push(x); });
+    return m;
+  }
+
+  // İstatistikler
+  function stats(){
+    const lived = Math.floor((today - BIRTH) / DAY / 7);
+    const total = horizon * 52;
+    document.getElementById("sLived").textContent = lived.toLocaleString("tr-TR");
+    document.getElementById("sLeft").textContent = Math.max(0, total - (now.r * 52 + now.c)).toLocaleString("tr-TR");
+    document.getElementById("sLeftLbl").textContent = "kalan hafta (" + horizon + " yaşa kadar)";
+    const g = milestones.filter(x => x.goal).map(x => new Date(x.d + "T00:00:00")).filter(d => d > today).sort((a,b) => a - b)[0];
+    document.getElementById("sGoal").textContent = g ? Math.ceil((g - today) / DAY / 7).toLocaleString("tr-TR") : "–";
+    document.getElementById("sGoalLbl").textContent = g ? "hafta: hedefe (" + fmtS.format(g) + ")" : "hafta: hedef eklenmedi";
+    const passedThisSummer = today.getMonth() > 7;
+    const lastSummerYear = BY + horizon;
+    document.getElementById("sSummers").textContent = Math.max(0, lastSummerYear - today.getFullYear() + (passedThisSummer ? 0 : 1));
+  }
+
+  // Tablo çizimi
+  const cv = document.getElementById("cv"), box = document.getElementById("box"), tip = document.getElementById("tip");
+  const ctx = cv.getContext("2d");
+  let cell = 10, gap = 2, sel = {r: now.r, c: now.c}, blink = true;
+  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function layout(){
+    const w = cv.clientWidth || box.clientWidth - 54;
+    if (!(w > 120)) return; // gizli sekmede çizme
+    gap = w < 520 ? 1 : 2;
+    cell = (w - gap * 51) / 52;
+    const h = horizon * (cell + gap) - gap;
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.height = h + "px";
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  function draw(){
+    if (!(cell > 0.5)) return;
+    const w = cv.width / (window.devicePixelRatio || 1), h = cv.height / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, h);
+    const colors = {empty: cssVar("--empty"), goal: cssVar("--goal"), accent: cssVar("--accent"), fg: cssVar("--fg"), muted: cssVar("--muted"),
+      e: {"--era1": cssVar("--era1"), "--era2": cssVar("--era2"), "--era3": cssVar("--era3"), "--era4": cssVar("--era4")}};
+    const ms = msMap();
+    const rad = Math.min(2, cell / 4);
+    for (let r = 0; r < horizon; r++){
+      for (let c = 0; c < 52; c++){
+        const x = c * (cell + gap), y = r * (cell + gap);
+        const past = r < now.r || (r === now.r && c < now.c);
+        const isNow = r === now.r && c === now.c;
+        const m = ms[key(r,c)];
+        if (m){ ctx.fillStyle = colors.goal; }
+        else if (isNow){ ctx.fillStyle = blink ? colors.accent : colors.empty; }
+        else if (past){ ctx.fillStyle = colors.e[eraVar(r)]; }
+        else { ctx.fillStyle = colors.empty; }
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, cell, cell, rad) : ctx.rect(x, y, cell, cell); ctx.fill();
+        if (proj[key(r,c)] && !past){
+          ctx.strokeStyle = colors.accent; ctx.lineWidth = Math.max(1.5, cell / 5);
+          ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, cell / 2 + 1, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (r === sel.r && c === sel.c){
+          ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.5;
+          ctx.strokeRect(x - 1.5, y - 1.5, cell + 3, cell + 3);
+        }
+      }
+    }
+    // Yaş etiketleri (her 10 yılda bir)
+    box.querySelectorAll(".agelbl").forEach(n => n.remove());
+    for (let r = 0; r <= horizon - 1; r += 10){
+      const s = document.createElement("div");
+      s.className = "agelbl";
+      s.textContent = r;
+      s.style.cssText = "position:absolute;left:10px;width:24px;text-align:right;font:500 10.5px var(--mono);color:var(--muted);top:" + (14 + r * (cell + gap) + cell / 2 - 7) + "px";
+      box.appendChild(s);
+    }
+  }
+  function hit(ev){
+    const rect = cv.getBoundingClientRect();
+    const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    const c = Math.floor(x / (cell + gap)), r = Math.floor(y / (cell + gap));
+    if (c < 0 || c > 51 || r < 0 || r >= horizon) return null;
+    return {r, c, x, y};
+  }
+  cv.addEventListener("pointermove", ev => {
+    const h = hit(ev); if (!h){ tip.hidden = true; return; }
+    const wr = weekRange(h.r, h.c);
+    tip.textContent = h.r + " yaş · " + (h.c + 1) + ". hafta · " + fmtS.format(wr.start);
+    tip.style.left = (40 + h.x) + "px"; tip.style.top = (14 + h.y) + "px"; tip.hidden = false;
+  });
+  cv.addEventListener("pointerleave", () => tip.hidden = true);
+  cv.addEventListener("click", ev => { const h = hit(ev); if (h){ sel = {r: h.r, c: h.c}; showSel(); draw(); } });
+
+  // Seçili hafta paneli
+  const noteTxt = document.getElementById("noteTxt"), saved = document.getElementById("saved");
+  function showSel(){
+    const wr = weekRange(sel.r, sel.c);
+    const isNow = sel.r === now.r && sel.c === now.c;
+    const past = sel.r < now.r || (sel.r === now.r && sel.c < now.c);
+    document.getElementById("selSub").textContent = (isNow ? "Bu hafta" : past ? "Geçmiş hafta" : "Gelecek hafta") + " · " + sel.r + " yaş, " + (sel.c + 1) + ". hafta";
+    document.getElementById("selTitle").textContent = fmt.format(wr.start) + " – " + fmt.format(wr.end);
+    const m = msMap()[key(sel.r, sel.c)] || [];
+    const pj = proj[key(sel.r, sel.c)] || [];
+    const msEl = document.getElementById("selMs");
+    const parts = [];
+    if (m.length) parts.push("Dönüm noktası: " + m.map(x => x.l).join(", "));
+    if (pj.length) parts.push("Simülatör tahmini: " + pj.join(", "));
+    if (parts.length){ msEl.hidden = false; msEl.textContent = parts.join(" · "); } else msEl.hidden = true;
+    noteTxt.value = store.get("hh-note-" + key(sel.r, sel.c), "");
+    noteTxt.placeholder = past || isNow ? "Bu hafta ne oldu? Bir cümle yeter." : "Bu haftadan ne bekliyorsun?";
+    saved.textContent = "";
+  }
+  let t;
+  noteTxt.addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => { const ok = store.set("hh-note-" + key(sel.r, sel.c), noteTxt.value); saved.textContent = ok ? "Kaydedildi" : "Bu tarayıcı kaydetmeye izin vermiyor"; }, 400);
+  });
+
+  // Dönüm noktaları listesi
+  const msList = document.getElementById("msList");
+  function renderMs(){
+    msList.innerHTML = "";
+    milestones.slice().sort((a,b) => a.d.localeCompare(b.d)).forEach(x => {
+      const li = document.createElement("li");
+      const d = new Date(x.d + "T00:00:00");
+      const dd = document.createElement("span"); dd.className = "ms-date"; dd.textContent = isNaN(d) ? x.d : fmtS.format(d);
+      const lb = document.createElement("span"); lb.className = "ms-label"; lb.textContent = x.l;
+      if (x.goal){ const s = document.createElement("small"); s.textContent = "hedef"; lb.appendChild(s); }
+      const del = document.createElement("button"); del.type = "button"; del.setAttribute("aria-label", x.l + " sil"); del.textContent = "×";
+      del.addEventListener("click", () => { milestones = milestones.filter(m => m !== x); store.set("hh-ms2", milestones); refresh(); });
+      li.append(dd, lb, del); msList.appendChild(li);
+    });
+  }
+  document.getElementById("msForm").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const d = document.getElementById("msDate").value, l = document.getElementById("msLabel").value.trim();
+    if (!d || !l) return;
+    milestones.push({d, l, goal: new Date(d + "T00:00:00") > today});
+    store.set("hh-ms2", milestones);
+    ev.target.reset(); refresh();
+  });
+
+  // Ufuk düğmeleri
+  function setHorizon(n){
+    horizon = n; store.set("hh-horizon", n);
+    document.getElementById("h80").setAttribute("aria-pressed", n === 80);
+    document.getElementById("h90").setAttribute("aria-pressed", n === 90);
+    stats(); layout();
+  }
+  document.getElementById("h80").addEventListener("click", () => setHorizon(80));
+  document.getElementById("h90").addEventListener("click", () => setHorizon(90));
+
+  // Gelecek simülatörü (2027): aylık nakit akışı, borç, birikim, düğün ve araba
+  const SIM_END = new Date(2027, 11, 31);
+  const NISAN = new Date(2027, 0, 30), DUGUN = new Date(2027, 6, 3);
+  const DEBTS = P.debts;
+  const SCN = [{n: "Normal", fee: 1, inf: 0}, {n: "Zor dönem", fee: 0.75, inf: 1}, {n: "Kriz", fee: 0.6, inf: 2}];
+  const BASE = {fee: 40000, client: 30000, share: 70, net: 2, conv: 10, caseFee: 25000, lag: 2, strat: "rate", scn: 0,
+    eng: 1, draw: 1, step: 0, reg: 2,
+    sleep: 6, taki: 500000, car: 1200000, wed: 0, inf: 2.5,
+    fixed: 50000, salary: 45000,
+    rentNow: 20000, rentNew: 35000, spouse: 60000, extraLiving: 15000};
+  Object.assign(BASE, P.base || {});
+  const START = P.start || {};
+  const KDV = 1.2;
+  const HABITS = ["fee", "client", "share", "net", "eng", "draw", "step", "reg"];
+  const baseHabits = () => Object.fromEntries(HABITS.map(k => [k, BASE[k]]));
+  let sim = Object.assign({}, BASE, START, store.get("hh-sim5", {}));
+  if (!Array.isArray(sim.debts)) sim.debts = DEBTS.map(d => Object.assign({}, d));
+  const totalDebt = s => s.debts.reduce((t, d) => t + Math.max(0, d.bal), 0);
+  const LEVELS = [[0, "A2"], [200, "B1"], [400, "B2"], [600, "C1"]];
+  const SLEEP_GOAL = 7;
+  const tl = n => (n < 0 ? "−" : "") + Math.round(Math.abs(n)).toLocaleString("tr-TR") + " TL";
+  const tlk = n => (n < 0 ? "−" : "") + Math.round(Math.abs(n) / 1000).toLocaleString("tr-TR") + " bin TL";
+  const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+  const m0 = new Date(today.getFullYear(), today.getMonth(), 1);
+  const monthDate = m => new Date(m0.getFullYear(), m0.getMonth() + m, 1);
+  const WED_M = (DUGUN.getFullYear() - m0.getFullYear()) * 12 + DUGUN.getMonth() - m0.getMonth();
+  const END_M = (SIM_END.getFullYear() - m0.getFullYear()) * 12 + SIM_END.getMonth() - m0.getMonth();
+
+  // Ay ay hesap: m = 0 bu ay. Her satır o ayın SONUNDAKİ durumu verir.
+  const funnel = s => s.net * 4.33 * s.conv / 100 * s.caseFee;
+  function simMonths(s){
+    const sc = SCN[s.scn] || SCN[0];
+    const ds = s.debts.map(d => ({id: d.id, name: d.name, bal: Math.max(0, d.bal), pay: d.pay, r: d.rate / 100, close: d.bal <= 0 ? -1 : null}));
+    let saved = 0, interestSum = 0, payoff = totalDebt(s) <= 0 ? -1 : null, carReady = null;
+    const rows = [];
+    const inf = (s.inf + sc.inf) / 100;
+    const order = () => ds.filter(d => d.bal > 0).sort((x, y) => s.strat === "small" ? x.bal - y.bal : (y.r - x.r) || (x.bal - y.bal));
+    for (let m = 0; m <= END_M; m++){
+      const d = monthDate(m);
+      const married = m >= WED_M;
+      const client = (d >= new Date(2027, 0, 1) ? s.client : BASE.client) / KDV;
+      const newWork = m >= s.lag ? funnel(s) : 0;
+      const income = s.salary + client + (s.fee + newWork) * sc.fee + (married ? s.spouse : 0);
+      let fixed = s.fixed * Math.pow(1 + inf, m);
+      if (married) fixed += (s.rentNew - s.rentNow) + s.extraLiving * Math.pow(1 + inf, m - WED_M);
+      let payment = 0, interest = 0;
+      ds.forEach(x => { if (x.bal > 0){ const i = x.bal * x.r; const p = Math.min(x.pay, x.bal + i); x.bal = x.bal + i - p; payment += p; interest += i; } });
+      interestSum += interest;
+      let surplus = income - fixed - payment;
+      if (m === WED_M) surplus -= s.wed;
+      let extraPaid = 0;
+      if (surplus >= 0){
+        let extra = surplus * s.share / 100;
+        for (const x of order()){ if (extra <= 0) break; const k = Math.min(extra, x.bal); x.bal -= k; extra -= k; extraPaid += k; }
+        saved += surplus - extraPaid;
+      } else {
+        saved += surplus;
+        if (saved < 0){ const kmh = ds.find(x => x.id === "teb") || ds[0]; kmh.bal += -saved; if (kmh.close !== null && kmh.close >= 0) kmh.close = null; saved = 0; }
+      }
+      ds.forEach(x => { if (x.bal < 1) x.bal = 0; if (x.bal === 0 && x.close === null) x.close = m; });
+      const bal = ds.reduce((t, x) => t + x.bal, 0);
+      if (bal === 0 && payoff === null) payoff = m;
+      const taki = married ? grow(s.taki, s, m) : 0;
+      const price = grow(s.car, s, m);
+      if (married && carReady === null && saved + taki >= price) carReady = m;
+      const rent = married ? s.rentNew : s.rentNow;
+      rows.push({m, d, income, newWork: newWork * sc.fee, fixed, payment, extraPaid, interest, surplus, bal, saved, taki, price, deficit: surplus < 0,
+        inc: {salary: s.salary, client, work: (s.fee + newWork) * sc.fee, spouse: married ? s.spouse : 0}, rent, living: fixed - rent,
+        wedCost: m === WED_M ? s.wed : 0, debts: ds.map(x => x.bal)});
+    }
+    return {rows, payoff, interestSum, carReady, closes: ds.map(x => ({id: x.id, name: x.name, close: x.close, left: x.bal}))};
+  }
+  const grow = (v, s, m) => v * Math.pow(1 + (s.inf + (SCN[s.scn] || SCN[0]).inf) / 100, m);
+  // Belirli bir haftadaki durum (figür için)
+  let timeDay = null; // null = simülasyonun sonu
+  function stateAt(s, w, run){
+    const date = new Date(today.getTime() + w * 7 * DAY);
+    const months = Math.max(0, (date.getFullYear() - m0.getFullYear()) * 12 + date.getMonth() - m0.getMonth());
+    const T0 = totalDebt(s);
+    let row;
+    if (w <= 0) row = {bal: T0, saved: 0, taki: 0, price: s.car};
+    else {
+      // Ay içinde para gün gün akar: ay başındaki durumdan ay sonuna doğru ilerler
+      const mi = Math.min(run.rows.length - 1, months), cr = run.rows[mi];
+      const pr = mi === 0 ? {bal: T0, saved: 0} : run.rows[mi - 1];
+      const ms = mi === 0 ? today : new Date(date.getFullYear(), date.getMonth(), 1);
+      const me = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+      const f = months > run.rows.length - 1 ? 1 : Math.max(0, Math.min(1, (date - ms) / (me - ms)));
+      row = {bal: pr.bal + (cr.bal - pr.bal) * f, saved: pr.saved + (cr.saved - pr.saved) * f, taki: cr.taki, price: cr.price};
+    }
+    const load = T0 > 0 ? Math.min(1, row.bal / T0) : 0;
+    const married = date >= DUGUN;
+    const carP = married && row.price > 0 ? (row.saved + row.taki) / row.price : 0;
+    const need = Math.max(0, SLEEP_GOAL - s.sleep) * 60;
+    const sleepH = s.sleep + Math.min(need, s.step * Math.floor(Math.max(0, w))) / 60;
+    const energy = Math.max(0, Math.min(1, (sleepH - 5) / 2.5)) * 0.75 + (s.reg / 7) * 0.25;
+    const engH = s.eng * Math.max(0, w);
+    let lvl = "A2"; LEVELS.forEach(([h, n]) => { if (engH >= h) lvl = n; });
+    const net = Math.round(s.net * w), drawH = Math.round(s.draw * w);
+    const goal = 0.55 * (1 - load) + 0.45 * Math.min(1, row.saved / 500000);
+    return {date, bal: row.bal, taki: row.taki, saved: row.saved, load, sleepH, energy, engH, learn: Math.min(1, engH / 600), lvl, net, drawH,
+      drawP: Math.min(1, drawH / 150), goal, car: married ? Math.pow(Math.min(1, carP), 3) : 0, carP, ring: date >= DUGUN ? 2 : date >= NISAN ? 1 : 0};
+  }
+
+  // Figür v3: gerçekçi oranlar (≈6,5 baş), yumuşak ışık, duruş ve jestler
+  function hex2rgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function mix(a, b, t){ const A = hex2rgb(a), B = hex2rgb(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")"; }
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const f1 = v => (Math.round(v * 10) / 10).toString();
+  const CROWD = [[70, 0.6], [330, 0.6], [36, 0.53], [364, 0.53], [104, 0.48], [296, 0.48], [12, 0.46], [388, 0.46], [138, 0.43], [262, 0.43], [56, 0.4], [344, 0.4]];
+  // Konik uzuv: (x1,y1) genişlik w1 → (x2,y2) genişlik w2, yuvarlak uçlu
+  function limb(x1, y1, x2, y2, w1, w2){
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const a = [x1 + nx * w1 / 2, y1 + ny * w1 / 2], b = [x2 + nx * w2 / 2, y2 + ny * w2 / 2];
+    const c = [x2 - nx * w2 / 2, y2 - ny * w2 / 2], d = [x1 - nx * w1 / 2, y1 - ny * w1 / 2];
+    const circ = (x, y, r) => `M${f1(x - r)} ${f1(y)} a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0 a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0 Z`;
+    return `M${f1(a[0])} ${f1(a[1])} L${f1(b[0])} ${f1(b[1])} L${f1(c[0])} ${f1(c[1])} L${f1(d[0])} ${f1(d[1])} Z ` + circ(x1, y1, w1 / 2) + " " + circ(x2, y2, w2 / 2);
+  }
+  function lerp2(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  function hand(x, y, ang, skin, shade){
+    return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(ang)})"><path d="M-8 -2 Q-10 10 -6 20 Q0 25 6 20 Q10 10 8 -2 Z" fill="${skin}"/><path d="M-8 2 Q-14 8 -12 14" stroke="${skin}" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M-3 14 L-3 21 M1 15 L1 22 M5 14 L5 20" stroke="${shade}" stroke-width="0.8" opacity="0.6"/></g>`;
+  }
+
+  function person(p, tm){
+    const E = clamp01(p.energy), L = clamp01(p.load), G = clamp01(p.goal);
+    const tired = clamp01((SLEEP_GOAL - p.sleepH) / 2.5);
+    const conf = clamp01((E - 0.5) * 2.2) * Math.pow(1 - L, 3);
+    const t = reduceMotion ? 0 : tm;
+    const breath = Math.sin(t / 950) * (0.7 + E * 1.1);
+    const sway = Math.sin(t / 2300) * 1.4;
+    const blinkPhase = t % (tired > 0.5 ? 2600 : 4300);
+    const blink = !reduceMotion && blinkPhase < 130 ? 1 : 0;
+    const look = reduceMotion ? 0 : (Math.floor(t / 3100) % 3 - 1) * 1.1;
+    const bag = L > 0.02;
+    // İskelet
+    const cx = 200 + sway;
+    const hipY = 302, crotch = 322;
+    const sY = 160 + L * 16 - breath * 0.6;
+    const sw = 62 - L * 7 + conf * 3;
+    const hx = cx + L * 3, hy = sY - 58 + L * 9 + (1 - E) * 2;
+    const headRot = L * 7 + (1 - E) * 2 - conf * 1.5;
+    const tilt = bag ? L * 3.5 : 0;
+    // Renkler
+    const skin = mix("#DDAE88", "#C7AD9C", tired * 0.55 + (1 - E) * 0.15);
+    const skinShade = mix("#B98462", "#A08A7C", tired * 0.55);
+    const skinHi = mix("#F0C9A6", "#D9C4B6", tired * 0.5);
+    const hair = "#231A13";
+    const jacketMid = mix("#2B3D52", "#203652", G), jacketDark = mix("#1A2736", "#14233A", G), jacketHi = mix("#3D5470", "#3A5B84", G);
+    const pants = mix("#1D2836", "#1A2535", G);
+    const wall = mix("#B6BEC5", "#EEDFC2", G), wall2 = mix("#9FA8B0", "#DFC9A2", G);
+    const floor = mix("#767E85", "#A27648", G), floor2 = mix("#5F666C", "#86603A", G);
+    const sky1 = mix("#8994A0", "#86C1E8", G), sky2 = mix("#ADB5BC", "#E4F1F8", G);
+    const winW = 100 + G * 56, winH = 128 + G * 36, winX = 24, winY = 48;
+    const lid = blink ? 1 : clamp01(0.1 + (1 - E) * 0.4 + tired * 0.15);
+    const smile = (E - 0.45) * 7 - L * 3 + conf * 2;
+    const browDrop = (1 - E) * 3 + tired * 1.5;
+    const knotY = sY + 6 + (1 - E) * 11, knotX = cx + (1 - E) * 4;
+    const crowdN = Math.min(12, Math.round(p.net / 12));
+    let o = "";
+    o += `<defs>
+      <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wall}"/><stop offset="1" stop-color="${wall2}"/></linearGradient>
+      <linearGradient id="gfl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${floor}"/><stop offset="1" stop-color="${floor2}"/></linearGradient>
+      <linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient>
+      <linearGradient id="gj" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${jacketHi}"/><stop offset="0.35" stop-color="${jacketMid}"/><stop offset="1" stop-color="${jacketDark}"/></linearGradient>
+      <linearGradient id="gp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${mix("#2A3748", "#283850", G)}"/><stop offset="1" stop-color="${pants}"/></linearGradient>
+      <radialGradient id="gf" cx="0.38" cy="0.38" r="0.75"><stop offset="0" stop-color="${skinHi}"/><stop offset="0.55" stop-color="${skin}"/><stop offset="1" stop-color="${skinShade}"/></radialGradient>
+      <linearGradient id="gh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A2C20"/><stop offset="1" stop-color="${hair}"/></linearGradient>
+      <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE7B0" stop-opacity="${f1(0.1 + G * 0.4)}"/><stop offset="1" stop-color="#FFE7B0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4D6" stop-opacity="${f1(0.05 + G * 0.35)}"/><stop offset="1" stop-color="#FFF4D6" stop-opacity="0"/></linearGradient>
+      <pattern id="stub" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.55" fill="#2A1E16"/><circle cx="2.4" cy="2.2" r="0.45" fill="#2A1E16"/></pattern>
+      <clipPath id="eyeL"><ellipse cx="${f1(hx - 11)}" cy="${f1(hy - 2)}" rx="6.4" ry="3.4"/></clipPath>
+      <clipPath id="eyeR"><ellipse cx="${f1(hx + 11)}" cy="${f1(hy - 2)}" rx="6.4" ry="3.4"/></clipPath>
+    </defs>`;
+    // ODA
+    o += `<rect width="400" height="520" fill="url(#gw)"/>`;
+    o += `<rect x="${winX}" y="${winY}" width="${f1(winW)}" height="${f1(winH)}" rx="2" fill="url(#gs)"/>`;
+    // Mevsim: pencereden görünen manzara tarihe göre değişir
+    const dt = p.date || new Date(), mo = dt.getMonth();
+    const season = (mo === 11 || mo <= 1) ? 0 : mo <= 4 ? 1 : mo <= 7 ? 2 : 3; // kış, bahar, yaz, sonbahar
+    const ground = ["#E6ECF0", "#8DBE72", "#78AA5E", "#C79A52"][season], ground2 = ["#CFD8DE", "#6FA85A", "#5E9148", "#A97B3C"][season];
+    const sunR = [6, 8, 11, 8][season], sunC = ["#F4E7C2", "#FFD98A", "#FFC85A", "#F6C57A"][season];
+    const sx = winX + winW * 0.78, sy = winY + [38, 30, 24, 34][season];
+    const tx = winX + winW * 0.2, ty = winY + winH - 16;
+    o += `<defs><clipPath id="winclip"><rect x="${winX}" y="${winY}" width="${f1(winW)}" height="${f1(winH)}"/></clipPath></defs><g clip-path="url(#winclip)" opacity="${f1(0.6 + G * 0.4)}">`;
+    if (season === 0) o += `<rect x="${winX}" y="${winY}" width="${f1(winW)}" height="${f1(winH)}" fill="#DDE3E8" opacity="0.45"/>`;
+    o += `<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${sunR}" fill="${sunC}"/>`;
+    o += `<path d="M${winX - 4} ${f1(winY + winH)} q ${f1(winW * 0.25)} -40 ${f1(winW * 0.5)} -24 t ${f1(winW * 0.5 + 8)} -12 v 40 z" fill="${ground2}"/>`;
+    o += `<path d="M${winX - 4} ${f1(winY + winH)} q ${f1(winW * 0.3)} -24 ${f1(winW * 0.6)} -12 t ${f1(winW * 0.4 + 8)} -4 v 30 z" fill="${ground}"/>`;
+    o += `<path d="M${f1(tx - 2.5)} ${f1(ty + 10)} L${f1(tx - 1.5)} ${f1(ty - 26)} L${f1(tx + 1.5)} ${f1(ty - 26)} L${f1(tx + 2.5)} ${f1(ty + 10)} Z" fill="#5B4232"/>`;
+    if (season === 0){
+      o += `<path d="M${f1(tx)} ${f1(ty - 18)} l-12 -14 M${f1(tx)} ${f1(ty - 22)} l11 -15 M${f1(tx)} ${f1(ty - 26)} l-3 -16 M${f1(tx - 7)} ${f1(ty - 26)} l-7 -4 M${f1(tx + 6)} ${f1(ty - 31)} l7 -3" stroke="#5B4232" stroke-width="1.6" stroke-linecap="round"/>`;
+      o += `<path d="M${f1(tx - 13)} ${f1(ty - 33)} q4 -2 6 1 M${f1(tx + 7)} ${f1(ty - 38)} q4 -2 6 1" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+    } else {
+      const crown = ["", "#8CC46F", "#4F8A3F", "#D9822B"][season], crown2 = ["", "#A8D58C", "#5E9B4C", "#E8A53F"][season];
+      o += `<ellipse cx="${f1(tx)}" cy="${f1(ty - 38)}" rx="19" ry="17" fill="${crown}"/><ellipse cx="${f1(tx - 6)}" cy="${f1(ty - 44)}" rx="10" ry="8" fill="${crown2}"/>`;
+      if (season === 1) [[-9, -40], [6, -46], [11, -34], [-3, -30], [2, -50], [-13, -32]].forEach(([dx, dy]) => { o += `<circle cx="${f1(tx + dx)}" cy="${f1(ty + dy)}" r="2.2" fill="#F4A7C0"/>`; });
+    }
+    // yağan kar / düşen yaprak
+    const motion = reduceMotion ? 0 : (tm || 0);
+    if (season === 0 || season === 3){
+      const n = season === 0 ? 16 : 6;
+      for (let i = 0; i < n; i++){
+        const seed = (i * 73 % 97) / 97, sp = season === 0 ? 0.018 : 0.012;
+        const fy = winY + ((seed * winH + motion * sp * (0.7 + seed * 0.6)) % winH);
+        const fx = winX + ((i * 37 % 100) / 100) * winW + Math.sin(motion / 700 + i) * (season === 0 ? 3 : 8);
+        o += season === 0 ? `<circle cx="${f1(fx)}" cy="${f1(fy)}" r="${f1(1.2 + seed * 1.2)}" fill="#FFFFFF" opacity="0.9"/>`
+          : `<ellipse cx="${f1(fx)}" cy="${f1(fy)}" rx="2.6" ry="1.4" fill="${i % 2 ? "#D9822B" : "#B85C24"}" transform="rotate(${f1((motion / 8 + i * 40) % 360)} ${f1(fx)} ${f1(fy)})"/>`;
+      }
+    }
+    o += `</g>`;
+    { const ccx = winX + winW * 0.42, ccy = winY + winH - 12;
+      o += `<g opacity="${f1(clamp01(p.car))}"><path d="M${f1(ccx - 38)} ${f1(ccy)} q2 -11 13 -13 l10 -9 q4 -3 10 -3 h21 q7 0 11 4 l9 8 q13 2 15 13 z" fill="#B3262E"/><rect x="${f1(ccx - 23)}" y="${f1(ccy - 22)}" width="13" height="8" rx="2" fill="#CFE6F2"/><rect x="${f1(ccx - 6)}" y="${f1(ccy - 22)}" width="15" height="8" rx="2" fill="#CFE6F2"/><circle cx="${f1(ccx - 23)}" cy="${f1(ccy + 1)}" r="5.5" fill="#1E1E1E"/><circle cx="${f1(ccx + 23)}" cy="${f1(ccy + 1)}" r="5.5" fill="#1E1E1E"/></g>`; }
+    o += `<g opacity="${f1((1 - G) * 0.75)}">` + [0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${winX}" y="${f1(winY + 4 + i * winH / 7)}" width="${f1(winW)}" height="${f1(winH / 14)}" fill="#8A939A"/>`).join("") + `</g>`;
+    o += `<rect x="${winX}" y="${winY}" width="${f1(winW)}" height="${f1(winH)}" rx="2" fill="none" stroke="${mix("#69727A", "#F7F3EA", G)}" stroke-width="6"/>`;
+    o += `<line x1="${f1(winX + winW / 2)}" x2="${f1(winX + winW / 2)}" y1="${winY}" y2="${f1(winY + winH)}" stroke="${mix("#69727A", "#F7F3EA", G)}" stroke-width="4"/>`;
+    o += `<rect x="${winX - 6}" y="${f1(winY + winH)}" width="${f1(winW + 12)}" height="6" fill="${mix("#7A838A", "#FFFFFF", G)}"/>`;
+    o += `<polygon points="${winX},${winY} ${f1(winX + winW)},${winY} 300,470 ${f1(winX + 60)},470" fill="url(#beam)"/>`;
+    o += `<ellipse cx="200" cy="230" rx="210" ry="210" fill="url(#glow)"/>`;
+    o += `<rect y="466" width="400" height="54" fill="url(#gfl)"/><line x1="0" y1="466" x2="400" y2="466" stroke="#000" stroke-opacity="0.12"/>`;
+    // Yaşam olayları odada iz bırakır: nişan fotoğrafı, düğünden sonra yeni ev
+    if (p.ring >= 1){
+      const big = p.ring >= 2, fw = big ? 62 : 44, fh = big ? 50 : 36, fx = 322, fy = 168;
+      o += `<rect x="${fx + 2}" y="${fy + 3}" width="${fw}" height="${fh}" fill="#000" opacity="0.12"/><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" fill="${big ? "#C8A24A" : "#6E5238"}"/>`;
+      o += `<rect x="${fx + 4}" y="${fy + 4}" width="${fw - 8}" height="${fh - 8}" fill="#F3E6CF"/>`;
+      const c1 = fx + fw * 0.4, c2 = fx + fw * 0.62, hb = fy + fh - 4, hr = big ? 6 : 4.5;
+      o += `<circle cx="${f1(c1)}" cy="${f1(hb - hr * 3)}" r="${hr}" fill="#3B2A20"/><path d="M${f1(c1 - hr * 1.8)} ${hb} q${f1(hr * 1.8)} ${f1(-hr * 3.6)} ${f1(hr * 3.6)} 0 z" fill="#2B3D52"/>`;
+      o += `<circle cx="${f1(c2)}" cy="${f1(hb - hr * 2.7)}" r="${f1(hr * 0.95)}" fill="#5A3A28"/><path d="M${f1(c2 - hr * 1.7)} ${hb} q${f1(hr * 1.7)} ${f1(-hr * 3.2)} ${f1(hr * 3.4)} 0 z" fill="${big ? "#FFFFFF" : "#B5576A"}"/>`;
+    }
+    if (p.ring >= 2){
+      o += `<path d="M338 466 l4 -26 h28 l4 26 z" fill="#B5643C"/><rect x="340" y="436" width="32" height="6" rx="2" fill="#A0552F"/>`;
+      [[356, 404, 0], [344, 412, -30], [368, 410, 30], [350, 396, -12], [362, 396, 14]].forEach(([lx, ly, r]) => { o += `<ellipse cx="${lx}" cy="${ly}" rx="7" ry="20" fill="${r ? "#4E8A43" : "#5E9B4C"}" transform="rotate(${r} ${lx} ${ly})"/>`; });
+      o += `<path d="M356 436 v-30" stroke="#3F6E36" stroke-width="2"/>`;
+    }
+    // Takvim
+    {
+      const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+      const MV = ["Kış", "İlkbahar", "Yaz", "Sonbahar"];
+      const txt = dt.getDate() + " " + AY[mo] + " " + dt.getFullYear() + " · " + MV[season];
+      o += `<g transform="translate(24 12)"><rect width="${f1(txt.length * 7.6 + 26)}" height="24" rx="12" fill="#FFFFFF" opacity="0.88"/><circle cx="12" cy="12" r="4" fill="${["#9FB4C4", "#E58FAE", "#E9A23B", "#C7652A"][season]}"/><text x="21" y="16.5" font-family="var(--mono)" font-size="11.5" font-weight="600" fill="#22313C">${txt}</text></g>`;
+    }
+    for (let i = 0; i < crowdN; i++){
+      const [x, s] = CROWD[i];
+      const sc = s * 0.72, tone = i % 2 ? "#4A5864" : "#55636F";
+      o += `<g opacity="0.28" transform="translate(${x} 466) scale(${f1(sc * 100) / 100})"><ellipse cx="0" cy="-196" rx="17" ry="21" fill="${tone}"/><path d="M-7 -176 h14 v12 h-14 z" fill="${tone}"/><path d="M-44 0 L-40 -120 Q-38 -164 0 -168 Q38 -164 40 -120 L44 0 Z" fill="${tone}"/></g>`;
+    }
+    o += `<ellipse cx="${f1(cx + 6)}" cy="492" rx="${f1(84 + L * 10)}" ry="9" fill="#000" opacity="0.2"/>`;
+    // BACAKLAR
+    const kneeY = 404, footY = 484;
+    o += `<path d="${limb(cx - 22, hipY + 4, cx - 24, kneeY, 40, 31)}" fill="url(#gp)"/><path d="${limb(cx - 24, kneeY, cx - 26, footY - 8, 31, 25)}" fill="url(#gp)"/>`;
+    o += `<path d="${limb(cx + 22, hipY + 4, cx + 24, kneeY, 40, 31)}" fill="url(#gp)"/><path d="${limb(cx + 24, kneeY, cx + 26, footY - 8, 31, 25)}" fill="url(#gp)"/>`;
+    o += `<path d="M${f1(cx - 23)} ${hipY + 20} L${f1(cx - 25)} ${footY - 12} M${f1(cx + 23)} ${hipY + 20} L${f1(cx + 25)} ${footY - 12}" stroke="#000" stroke-opacity="0.18" stroke-width="1"/>`;
+    o += `<path d="M${f1(cx - 44)} ${footY + 6} Q${f1(cx - 46)} ${footY - 6} ${f1(cx - 34)} ${footY - 9} L${f1(cx - 14)} ${footY - 9} Q${f1(cx - 10)} ${footY} ${f1(cx - 12)} ${footY + 6} Z" fill="#17120E"/>`;
+    o += `<path d="M${f1(cx + 44)} ${footY + 6} Q${f1(cx + 46)} ${footY - 6} ${f1(cx + 34)} ${footY - 9} L${f1(cx + 14)} ${footY - 9} Q${f1(cx + 10)} ${footY} ${f1(cx + 12)} ${footY + 6} Z" fill="#17120E"/>`;
+    o += `<path d="M${f1(cx - 40)} ${footY - 3} q8 -3 16 -3" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1.5" fill="none"/>`;
+    // ÜST GÖVDE
+    o += `<g transform="rotate(${f1(tilt)} ${f1(cx)} ${hipY})">`;
+    const lS = [cx - sw + 12, sY + 20], rS = [cx + sw - 12, sY + 20];
+    // Sol kol (izleyiciye göre solda): sarkık, hafif bükük
+    const lE = [cx - sw - 6, sY + 98 + L * 6], lW = [cx - sw - 2 + conf * 2, sY + 176 + L * 10];
+    // Sağ kol: çanta / cep / sarkık
+    const hang = [cx + sw + 2, sY + 176 + L * 10], pocket = [cx + 40, hipY + 6], bagPos = [cx + sw + 12, sY + 186 + L * 22];
+    let rW = bag ? bagPos : lerp2(hang, pocket, conf);
+    const rE = bag ? [cx + sw + 10, sY + 100 + L * 8] : lerp2([cx + sw + 6, sY + 98], [cx + sw + 14, sY + 96], conf);
+    o += `<path d="${limb(lS[0], lS[1], lE[0], lE[1], 33, 27)}" fill="url(#gj)"/><path d="${limb(lE[0], lE[1], lW[0], lW[1], 27, 22)}" fill="url(#gj)"/>`;
+    o += `<path d="${limb(lW[0], lW[1] - 4, lW[0], lW[1] + 2, 20, 20)}" fill="#EEF1F4"/>`;
+    if (G > 0.45) o += `<rect x="${f1(lW[0] - 7)}" y="${f1(lW[1] - 1)}" width="14" height="5" rx="1.5" fill="#C9A23E" opacity="${f1((G - 0.45) * 1.8)}"/>`;
+    // Eskiz defteri (sol koltuk altı)
+    if (p.drawP > 0.03){
+      const bx = cx - sw - 22, by = sY + 64;
+      o += `<g opacity="${f1(0.4 + p.drawP * 0.6)}" transform="rotate(-10 ${f1(bx)} ${f1(by)})"><rect x="${f1(bx)}" y="${f1(by)}" width="38" height="52" rx="2" fill="#F5F0E3" stroke="#8B7B62" stroke-width="1.2"/><rect x="${f1(bx)}" y="${f1(by)}" width="4" height="52" fill="#7E6E56"/>`;
+      const k = Math.round(p.drawP * 7);
+      for (let i = 0; i < k; i++) o += `<path d="M${f1(bx + 9)} ${f1(by + 9 + i * 6)} q6 -4 12 0 t12 0" stroke="#4A4A4A" stroke-width="0.9" fill="none"/>`;
+      o += `</g>`;
+    }
+    o += hand(lW[0], lW[1] + 2, 4, skin, skinShade);
+    if (p.ring >= 1) o += `<circle cx="${f1(lW[0] + 2)}" cy="${f1(lW[1] + 17)}" r="2.6" fill="none" stroke="#D9A93A" stroke-width="1.8"/>`;
+    // Gövde (ceket)
+    const hemY = hipY + 14, wst = 46 - L * 2;
+    o += `<path d="M${f1(cx - sw)} ${f1(sY + 12)} Q${f1(cx - sw + 4)} ${f1(sY - 2)} ${f1(cx - 20)} ${f1(sY - 4)} L${f1(cx + 20)} ${f1(sY - 4)} Q${f1(cx + sw - 4)} ${f1(sY - 2)} ${f1(cx + sw)} ${f1(sY + 12)} L${f1(cx + sw - 6)} ${f1(sY + 70)} Q${f1(cx + wst - 2)} ${f1(sY + 110)} ${f1(cx + wst + 4)} ${hemY} L${f1(cx - wst - 4)} ${hemY} Q${f1(cx - wst + 2)} ${f1(sY + 110)} ${f1(cx - sw + 6)} ${f1(sY + 70)} Z" fill="url(#gj)"/>`;
+    // gömlek, yaka, kravat
+    o += `<path d="M${f1(cx - 17)} ${f1(sY - 4)} L${f1(cx)} ${f1(sY + 74)} L${f1(cx + 17)} ${f1(sY - 4)} Z" fill="#F1F3F5"/>`;
+    o += `<path d="M${f1(cx - 15)} ${f1(sY - 6)} L${f1(cx - 3)} ${f1(sY + 10)} L${f1(cx - 13)} ${f1(sY + 14)} Z M${f1(cx + 15)} ${f1(sY - 6)} L${f1(cx + 3)} ${f1(sY + 10)} L${f1(cx + 13)} ${f1(sY + 14)} Z" fill="#FFFFFF" stroke="#C9CED3" stroke-width="0.8"/>`;
+    o += `<path d="M${f1(knotX - 6)} ${f1(knotY)} L${f1(knotX + 6)} ${f1(knotY)} L${f1(knotX + 4)} ${f1(knotY + 9)} L${f1(knotX - 4)} ${f1(knotY + 9)} Z" fill="#6E2836"/>`;
+    o += `<path d="M${f1(knotX - 4)} ${f1(knotY + 9)} L${f1(knotX + 4)} ${f1(knotY + 9)} L${f1(cx + 7 + (1 - E) * 2)} ${f1(sY + 80)} L${f1(cx + (1 - E) * 2)} ${f1(sY + 90)} L${f1(cx - 7 + (1 - E) * 2)} ${f1(sY + 80)} Z" fill="#833241"/>`;
+    o += `<path d="M${f1(knotX - 2)} ${f1(knotY + 12)} L${f1(cx - 3)} ${f1(sY + 80)}" stroke="#A3475A" stroke-width="1" opacity="0.6"/>`;
+    // reverler
+    o += `<path d="M${f1(cx - 19)} ${f1(sY - 4)} L${f1(cx - 30)} ${f1(sY + 30)} L${f1(cx - 22)} ${f1(sY + 36)} L${f1(cx - 2)} ${f1(sY + 92)} L${f1(cx - 6)} ${f1(sY + 60)} Z" fill="${jacketDark}" opacity="0.55"/>`;
+    o += `<path d="M${f1(cx + 19)} ${f1(sY - 4)} L${f1(cx + 30)} ${f1(sY + 30)} L${f1(cx + 22)} ${f1(sY + 36)} L${f1(cx + 2)} ${f1(sY + 92)} L${f1(cx + 6)} ${f1(sY + 60)} Z" fill="${jacketDark}" opacity="0.75"/>`;
+    o += `<path d="M${f1(cx - 2)} ${f1(sY + 92)} L${f1(cx)} ${hemY}" stroke="#0F1A26" stroke-width="1.2" opacity="0.6"/>`;
+    o += `<circle cx="${f1(cx + 3)}" cy="${f1(sY + 104)}" r="2.6" fill="#0E1722"/><circle cx="${f1(cx + 3)}" cy="${f1(sY + 126)}" r="2.6" fill="#0E1722"/>`;
+    o += `<path d="M${f1(cx - 40)} ${f1(sY + 112)} h20 M${f1(cx + 20)} ${f1(sY + 112)} h20" stroke="#0F1A26" stroke-width="1.4" opacity="0.5"/>`;
+    o += `<path d="M${f1(cx - sw + 2)} ${f1(sY + 14)} Q${f1(cx - sw + 8)} ${f1(sY + 90)} ${f1(cx - wst)} ${hemY - 4}" stroke="#FFFFFF" stroke-opacity="${f1(0.06 + G * 0.12)}" stroke-width="3" fill="none"/>`;
+    if (G > 0.55) o += `<path d="M${f1(cx - 44)} ${f1(sY + 38)} l8 -9 l5 7 l5 -6 l2 8 z" fill="#FFFFFF" opacity="${f1((G - 0.55) * 2.2)}"/>`;
+    if (p.ring >= 2) o += `<g transform="translate(${f1(cx - 38)} ${f1(sY + 24)})"><circle r="3.6" fill="#FFFFFF"/><circle cx="4.5" cy="-2.6" r="3.6" fill="#FFFFFF"/><circle cx="2.6" cy="3.6" r="3.6" fill="#FFFFFF"/><circle cx="2" cy="0" r="2.2" fill="#E9C46A"/><path d="M0 5 l-3 11" stroke="#4E7D3A" stroke-width="1.8"/></g>`;
+    // Sağ kol
+    o += `<path d="${limb(rS[0], rS[1], rE[0], rE[1], 33, 27)}" fill="url(#gj)"/><path d="${limb(rE[0], rE[1], rW[0], rW[1], 27, 22)}" fill="url(#gj)"/>`;
+    if (bag){
+      const bagW = 48 + L * 28, bagH = 34 + L * 24, bx = rW[0] - bagW / 2, by = rW[1] + 16;
+      o += `<path d="M${f1(rW[0] - 11)} ${f1(by + 2)} q11 -18 22 0" stroke="#3B281A" stroke-width="3.5" fill="none"/>`;
+      o += `<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(bagW)}" height="${f1(bagH)}" rx="5" fill="#5A3B26"/><rect x="${f1(bx)}" y="${f1(by)}" width="${f1(bagW)}" height="9" rx="4" fill="#6D4930"/><rect x="${f1(rW[0] - 5)}" y="${f1(by + 7)}" width="10" height="6" rx="1" fill="#C9A23E"/>`;
+      o += `<text x="${f1(rW[0])}" y="${f1(by + bagH / 2 + 9)}" text-anchor="middle" font-family="var(--mono)" font-size="${f1(9 + L * 4)}" fill="#D9BFA0" opacity="0.75">borç</text>`;
+      o += hand(rW[0], rW[1] + 2, -4, skin, skinShade);
+    } else if (conf < 0.85){
+      o += `<g opacity="${f1(1 - conf / 0.85)}">` + `<path d="${limb(rW[0], rW[1] - 4, rW[0], rW[1] + 2, 20, 20)}" fill="#EEF1F4"/>` + hand(rW[0], rW[1] + 2, -4 - conf * 30, skin, skinShade) + `</g>`;
+    }
+    // BOYUN VE BAŞ
+    o += `<g transform="rotate(${f1(headRot)} ${f1(hx)} ${f1(sY)})">`;
+    o += `<path d="M${f1(hx - 11)} ${f1(hy + 22)} L${f1(hx - 12)} ${f1(sY + 2)} L${f1(hx + 12)} ${f1(sY + 2)} L${f1(hx + 11)} ${f1(hy + 22)} Z" fill="${skinShade}"/>`;
+    o += `<ellipse cx="${f1(hx)}" cy="${f1(hy + 33)}" rx="13" ry="5" fill="#000" opacity="0.12"/>`;
+    // kulaklar
+    o += `<path d="M${f1(hx - 25)} ${f1(hy - 8)} q-9 2 -7 12 q2 9 8 9" fill="${skinShade}"/><path d="M${f1(hx + 25)} ${f1(hy - 8)} q9 2 7 12 q-2 9 -8 9" fill="${skinShade}"/>`;
+    // yüz
+    const face = `M${f1(hx)} ${f1(hy - 36)} C${f1(hx + 18)} ${f1(hy - 36)} ${f1(hx + 27)} ${f1(hy - 24)} ${f1(hx + 27)} ${f1(hy - 6)} C${f1(hx + 27)} ${f1(hy + 10)} ${f1(hx + 22)} ${f1(hy + 24)} ${f1(hx + 10)} ${f1(hy + 33)} Q${f1(hx)} ${f1(hy + 38)} ${f1(hx - 10)} ${f1(hy + 33)} C${f1(hx - 22)} ${f1(hy + 24)} ${f1(hx - 27)} ${f1(hy + 10)} ${f1(hx - 27)} ${f1(hy - 6)} C${f1(hx - 27)} ${f1(hy - 24)} ${f1(hx - 18)} ${f1(hy - 36)} ${f1(hx)} ${f1(hy - 36)} Z`;
+    o += `<path d="${face}" fill="url(#gf)"/>`;
+    // sakal gölgesi (yorgunlukta uzar)
+    o += `<path d="M${f1(hx - 24)} ${f1(hy + 8)} C${f1(hx - 20)} ${f1(hy + 26)} ${f1(hx - 10)} ${f1(hy + 34)} ${f1(hx)} ${f1(hy + 35)} C${f1(hx + 10)} ${f1(hy + 34)} ${f1(hx + 20)} ${f1(hy + 26)} ${f1(hx + 24)} ${f1(hy + 8)} Q${f1(hx + 12)} ${f1(hy + 16)} ${f1(hx + 6)} ${f1(hy + 14)} Q${f1(hx)} ${f1(hy + 12)} ${f1(hx - 6)} ${f1(hy + 14)} Q${f1(hx - 12)} ${f1(hy + 16)} ${f1(hx - 24)} ${f1(hy + 8)} Z" fill="url(#stub)" opacity="${f1(0.25 + tired * 0.55)}"/>`;
+    // solgunluk
+    o += `<path d="${face}" fill="#8E949B" opacity="${f1(tired * 0.14 + (1 - E) * 0.06)}"/>`;
+    // saç
+    o += `<path d="M${f1(hx - 28)} ${f1(hy - 4)} C${f1(hx - 32)} ${f1(hy - 34)} ${f1(hx - 14)} ${f1(hy - 46)} ${f1(hx + 4)} ${f1(hy - 45)} C${f1(hx + 24)} ${f1(hy - 44)} ${f1(hx + 33)} ${f1(hy - 30)} ${f1(hx + 28)} ${f1(hy - 4)} C${f1(hx + 26)} ${f1(hy - 18)} ${f1(hx + 22)} ${f1(hy - 26)} ${f1(hx + 12)} ${f1(hy - 28)} C${f1(hx + 2)} ${f1(hy - 30)} ${f1(hx - 8)} ${f1(hy - 26)} ${f1(hx - 16)} ${f1(hy - 30)} C${f1(hx - 22)} ${f1(hy - 24)} ${f1(hx - 25)} ${f1(hy - 16)} ${f1(hx - 28)} ${f1(hy - 4)} Z" fill="url(#gh)"/>`;
+    o += `<path d="M${f1(hx - 8)} ${f1(hy - 40)} q10 -4 22 2 M${f1(hx - 18)} ${f1(hy - 34)} q8 -6 18 -5" stroke="#5A4634" stroke-width="1.2" fill="none" opacity="0.7"/>`;
+    o += `<path d="M${f1(hx - 22)} ${f1(hy - 32)} L${f1(hx - 6)} ${f1(hy - 41)}" stroke="#14100C" stroke-width="1" opacity="0.5"/>`;
+    // göz altı
+    o += `<ellipse cx="${f1(hx - 11)}" cy="${f1(hy + 4)}" rx="7.5" ry="2.8" fill="#6C4D5A" opacity="${f1(tired * 0.5)}"/><ellipse cx="${f1(hx + 11)}" cy="${f1(hy + 4)}" rx="7.5" ry="2.8" fill="#6C4D5A" opacity="${f1(tired * 0.5)}"/>`;
+    // gözler
+    [[-11, "eyeL"], [11, "eyeR"]].forEach(([dx, cp]) => {
+      const ex = hx + dx, ey = hy - 2;
+      o += `<ellipse cx="${f1(ex)}" cy="${f1(ey)}" rx="6.4" ry="3.4" fill="#F5F1EA"/>`;
+      o += `<g clip-path="url(#${cp})"><circle cx="${f1(ex + look)}" cy="${f1(ey + 0.3)}" r="2.7" fill="#4A3324"/><circle cx="${f1(ex + look)}" cy="${f1(ey + 0.3)}" r="1.2" fill="#140D08"/><circle cx="${f1(ex + look + 0.9)}" cy="${f1(ey - 0.7)}" r="0.7" fill="#FFFFFF"/>`;
+      o += `<rect x="${f1(ex - 7)}" y="${f1(ey - 4)}" width="14" height="${f1(lid * 7.6)}" fill="${skin}"/></g>`;
+      o += `<path d="M${f1(ex - 6.6)} ${f1(ey - 2.6 + lid * 6.2)} Q${f1(ex)} ${f1(ey - 4.6 + lid * 6.2)} ${f1(ex + 6.6)} ${f1(ey - 2.6 + lid * 6.2)}" stroke="#2E2018" stroke-width="1.2" fill="none"/>`;
+      o += `<path d="M${f1(ex - 6)} ${f1(ey - 5.4)} Q${f1(ex)} ${f1(ey - 7.4)} ${f1(ex + 6)} ${f1(ey - 5.4)}" stroke="${skinShade}" stroke-width="0.8" fill="none" opacity="0.7"/>`;
+    });
+    // kaşlar
+    o += `<path d="M${f1(hx - 18)} ${f1(hy - 9 + browDrop)} Q${f1(hx - 11)} ${f1(hy - 13)} ${f1(hx - 4)} ${f1(hy - 10)}" stroke="#241A12" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+    o += `<path d="M${f1(hx + 4)} ${f1(hy - 10)} Q${f1(hx + 11)} ${f1(hy - 13)} ${f1(hx + 18)} ${f1(hy - 9 + browDrop)}" stroke="#241A12" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+    // burun
+    o += `<path d="M${f1(hx + 1)} ${f1(hy - 4)} Q${f1(hx + 4)} ${f1(hy + 6)} ${f1(hx + 5)} ${f1(hy + 11)}" stroke="${skinShade}" stroke-width="1.4" fill="none" opacity="0.8"/>`;
+    o += `<path d="M${f1(hx - 5)} ${f1(hy + 12)} Q${f1(hx)} ${f1(hy + 15)} ${f1(hx + 5)} ${f1(hy + 12)}" stroke="${skinShade}" stroke-width="1.4" fill="none"/>`;
+    o += `<ellipse cx="${f1(hx - 2)}" cy="${f1(hy + 6)}" rx="2" ry="5" fill="${skinHi}" opacity="0.5"/>`;
+    // yanak
+    o += `<ellipse cx="${f1(hx - 16)}" cy="${f1(hy + 12)}" rx="6" ry="3.5" fill="#E08A7A" opacity="${f1(E * 0.22)}"/><ellipse cx="${f1(hx + 16)}" cy="${f1(hy + 12)}" rx="6" ry="3.5" fill="#E08A7A" opacity="${f1(E * 0.22)}"/>`;
+    // ağız
+    const my = hy + 21;
+    o += `<path d="M${f1(hx - 8)} ${f1(my)} Q${f1(hx)} ${f1(my + smile)} ${f1(hx + 8)} ${f1(my)}" stroke="#7A3E34" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+    o += `<path d="M${f1(hx - 5)} ${f1(my + 2.5 + Math.max(0, smile) * 0.4)} Q${f1(hx)} ${f1(my + 5 + Math.max(0, smile) * 0.5)} ${f1(hx + 5)} ${f1(my + 2.5 + Math.max(0, smile) * 0.4)}" stroke="#B9786A" stroke-width="1.4" fill="none" opacity="0.6"/>`;
+    o += `</g></g>`;
+    // İngilizce balonu
+    const bs = 0.72 + p.learn * 0.45;
+    o += `<g opacity="${f1(0.4 + p.learn * 0.6)}" transform="translate(262 62) scale(${f1(bs)})">`
+      + `<rect x="0" y="0" width="104" height="38" rx="12" fill="#FFFFFF" stroke="#1F6E8C" stroke-width="2"/>`
+      + `<path d="M18 37 l-10 14 l22 -14" fill="#FFFFFF" stroke="#1F6E8C" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="33" width="24" height="6" fill="#FFFFFF"/>`
+      + `<text x="52" y="25" text-anchor="middle" font-family="var(--mono)" font-size="14" font-weight="600" fill="#1F6E8C">English ${p.lvl}</text></g>`;
+    return o;
+  }
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let tgt = null, cur = null, lastFrame = 0;
+  const NUM = ["energy", "load", "goal", "sleepH", "learn", "net", "drawP", "car"];
+  function animate(tm){
+    if (tgt){
+      if (!cur) cur = Object.assign({}, tgt);
+      let moving = false;
+      NUM.forEach(k => { const d = tgt[k] - cur[k]; if (Math.abs(d) > 0.002){ cur[k] += d * 0.12; moving = true; } else cur[k] = tgt[k]; });
+      cur.lvl = tgt.lvl; cur.ring = tgt.ring; cur.date = tgt.date;
+      if (moving || (!reduceMotion && tm - lastFrame > 50)){
+        document.getElementById("fig").innerHTML = person(cur, tm);
+        lastFrame = tm;
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+
+  function chips(st){
+    const items = [
+      st.bal > 0 ? "Borç " + tlk(st.bal) : "Borç kapandı",
+      "Birikim " + tlk(st.saved),
+      st.ring === 2 ? "Evli" : st.ring === 1 ? "Nişanlı" : "Nişana hazırlık",
+      st.ring === 2 ? (st.carP >= 1 ? "Araba: kredisiz alınabilir" : "Araba %" + Math.round(st.carP * 100)) : "Takı: düğünde",
+      "Enerji %" + Math.round(st.energy * 100),
+      "Uyku " + st.sleepH.toLocaleString("tr-TR", {maximumFractionDigits: 1}) + " sa",
+      "İngilizce " + st.lvl,
+      st.net + " yeni kişi"
+    ];
+    return items.map(x => `<span>${x}</span>`).join("");
+  }
+  let lastOutcome = null;
+  const fmtD = new Intl.DateTimeFormat("tr-TR", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+  const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  const dayOf = d => Math.round((d - today) / DAY);
+  let events = [], maxDay = 0;
+  // Hayatın takvimi: maaş günleri, kapanan borçlar, nişan, düğün, alışkanlıkların meyvesi
+  function buildEvents(o){
+    const ev = [], R = o.run.rows, add = (date, text, kind) => { const d = dayOf(date); if (d >= 0 && d <= maxDay) ev.push({day: d, date, text, kind}); };
+    R.forEach((r, i) => {
+      const end = new Date(r.d.getFullYear(), r.d.getMonth() + 1, 0);
+      const txt = r.deficit
+        ? `${AYLAR[r.d.getMonth()]} açık verdi: gelir ${tlk(r.income)}, gider ve taksit ${tlk(r.fixed + r.payment)} → ${tlk(-r.surplus)} eksik`
+        : `${AYLAR[r.d.getMonth()]} kapandı: gelir ${tlk(r.income)}, gider ve taksit ${tlk(r.fixed + r.payment)} → artan ${tlk(r.surplus)}` + (r.extraPaid > 0 ? `, ${tlk(r.extraPaid)} erken borca` : "");
+      add(end, txt, r.deficit ? "bad" : "money");
+    });
+    if (sim.client !== BASE.client) add(new Date(2027, 0, 1), `${LB.client} ile yeni dönem: aylık ${tlk(sim.client)} (KDV dahil)`, "life");
+    add(NISAN, "Nişan günü. Parmağında yüzük var.", "big");
+    add(DUGUN, `Düğün günü. Takılar yaklaşık ${tlk(o.wed.taki)}.`, "big");
+    add(new Date(2027, 6, 20), "Adli tatil başladı (31 Ağustos'a kadar). Yeni ev düzeni kuruluyor.", "life");
+    add(new Date(2027, 8, 1), "Adli tatil bitti, adliyeler yeniden yoğun.", "life");
+    add(new Date(2027, 0, 1), "Yeni yıl: 2027.", "life");
+    o.run.closes.forEach(c => { if (c.close !== null && c.close >= 0){ const d = R[c.close].d; add(new Date(d.getFullYear(), d.getMonth() + 1, 0), `${c.name} kapandı.`, "big"); } });
+    if (o.run.payoff !== null && o.run.payoff >= 0){ const d = R[o.run.payoff].d; add(new Date(d.getFullYear(), d.getMonth() + 1, 1), "Bütün borçlar bitti. İlk kez borçsuz bir ay başlıyor.", "big"); }
+    if (o.car.ready) add(o.car.ready, `Takı ve birikim arabaya yetiyor: ${tlk(R[o.run.carReady].price)}'lik araba kredisiz alınabilir.`, "big");
+    o.engDates.forEach(e => add(e.date, `İngilizcede ${e.n} seviyesine ulaştın.`, "life"));
+    if (o.sleepDate && o.sl.reachW > 0) add(o.sleepDate, "Artık gecede 7 saat uyuyorsun; sabahlar daha kolay.", "life");
+    if (sim.net > 0) for (let k = 50; k <= sim.net * o.weeksT; k += 50) add(new Date(today.getTime() + Math.ceil(k / sim.net) * 7 * DAY), `Bugünden beri tanıştığın yeni kişi: ${k}. Çevren büyüyor.`, "life");
+    if (sim.draw > 0) for (let k = 50; k <= sim.draw * o.weeksT; k += 50) add(new Date(today.getTime() + Math.ceil(k / sim.draw) * 7 * DAY), `Eskiz defterinde ${k}. saat. Çizgilerin oturuyor.`, "life");
+    return ev.sort((x, y) => x.day - y.day || (x.kind === "money" ? -1 : 1));
+  }
+  function renderLog(day){
+    const past = events.filter(e => e.day <= day).slice(-7).reverse();
+    document.getElementById("lifeLog").innerHTML = past.length
+      ? past.map(e => `<li class="${e.kind}"><time>${fmtS.format(e.date)}</time><span>${e.text}</span></li>`).join("")
+      : `<li class="muted"><span>Oynat'a bas: hayatın bugünden itibaren gün gün akar.</span></li>`;
+  }
+  let toastTimer = null;
+  function toast(e){
+    const el = document.getElementById("toast");
+    el.className = "toast show " + e.kind;
+    el.innerHTML = `<time>${fmt.format(e.date)}</time><span>${e.text}</span>`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = "toast " + e.kind; }, e.kind === "big" ? 4000 : 2800);
+  }
+  function renderSelves(o){
+    const day = timeDay === null ? maxDay : Math.min(maxDay, timeDay);
+    const w = day / 7, wk = Math.floor(w);
+    const st = stateAt(sim, w, o.run);
+    tgt = st;
+    if (reduceMotion) document.getElementById("fig").innerHTML = person(st, 0);
+    document.getElementById("futWhen").textContent = fmtD.format(st.date) + (day < 1 ? " · bugün" : " · " + (wk > 0 ? wk.toLocaleString("tr-TR") + ". hafta" : Math.round(day) + ". gün"));
+    document.getElementById("futTitle").textContent = day < 1 ? "Bugünkü sen" : st.date >= DUGUN ? "Evli sen" : st.date >= NISAN ? "Nişanlı sen" : "Nişana doğru sen";
+    document.getElementById("oTime").textContent = day < 1 ? "bugün" : fmtS.format(st.date);
+    const sl = document.getElementById("tSlider");
+    sl.max = maxDay; if (document.activeElement !== sl || playing) sl.value = Math.round(day);
+    renderLog(day);
+    renderHud(o, st, day);
+  }
+  // CANLI PANEL: o günün ayı, cüzdanı, borçları ve sen
+  let chartGeom = null;
+  const fmtW = new Intl.DateTimeFormat("tr-TR", {weekday: "long"});
+  function monthPos(date){
+    const months = (date.getFullYear() - m0.getFullYear()) * 12 + date.getMonth() - m0.getMonth();
+    const ms = months <= 0 ? today : new Date(date.getFullYear(), date.getMonth(), 1);
+    const me = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+    return {mi: Math.min(END_M, Math.max(0, months)), f: months > END_M ? 1 : Math.max(0, Math.min(1, (date - ms) / (me - ms)))};
+  }
+  const PHASES = [["Bugün → 1 Ocak", today, new Date(2027, 0, 1)], ["Ocak → Haziran", new Date(2027, 0, 1), new Date(2027, 6, 1)], ["Temmuz → Aralık", new Date(2027, 6, 1), new Date(2028, 0, 1)]];
+  const pctTxt = v => "%" + Math.round(v * 100);
+  function meter(label, val, frac, cls){ return `<div class="mt"><div class="mt-top"><span>${label}</span><b>${val}</b></div><div class="bar ${cls || ""}"><i style="width:${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%"></i></div></div>`; }
+  function renderHud(o, st, day){
+    const R = o.run.rows, d = st.date, {mi, f} = monthPos(d), r = R[mi], dd = d.getDate();
+    const married = d >= DUGUN, started = day >= 1;
+    const T0s = sim.debts.map(x => Math.max(0, x.bal)), prevD = mi === 0 ? T0s : R[mi - 1].debts;
+    const debtNow = i => !started ? T0s[i] : prevD[i] + ((r.debts[i] ?? 0) - prevD[i]) * f;
+    // dönem
+    const pi = d < PHASES[1][1] ? 0 : d < PHASES[2][1] ? 1 : 2;
+    const pFrac = i => Math.max(0, Math.min(1, (d - PHASES[i][1]) / (PHASES[i][2] - PHASES[i][1])));
+    const next = events.find(e => e.kind === "big" && e.day > day);
+    const nextTxt = next ? `Sıradaki: ${next.text.replace(/\.$/, "").split(".")[0]} · ${Math.max(1, Math.round(next.day - day))} gün` : "Yılın büyük olayları geride kaldı";
+    // bu ayın defteri
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const isFirst = mi === 0;
+    const items = [
+      {day: 1, t: LB.salary, v: r.inc.salary},
+      {day: 1, t: married ? "Yeni evin kirası" : "Kira", v: -r.rent},
+      {day: 5, t: LB.client + " ücreti (KDV hariç)", v: r.inc.client},
+      married ? {day: 15, t: "Eşinin maaşı", v: r.inc.spouse} : null,
+      {day: 15, t: "Kredi ve kart taksitleri", v: -r.payment},
+      r.wedCost ? {day: 3, t: "Düğün masrafına payın", v: -r.wedCost} : null,
+      {day: 20, t: "Dosya tahsilatları", v: r.inc.work},
+    ].filter(Boolean).sort((a, b) => a.day - b.day);
+    const done = it => !started ? (isFirst && it.day < today.getDate()) : (isFirst && it.day < today.getDate()) || dd >= it.day;
+    let cash = 0;
+    const rowsHtml = items.map(it => { const ok = done(it); if (ok) cash += it.v; return `<li class="${ok ? "ok" : ""}"><span class="dy">${it.day}</span><span>${it.t}</span><b class="${it.v < 0 ? "neg" : "pos"}">${it.v < 0 ? "−" : "+"}${tlk(Math.abs(it.v))}</b></li>`; }).join("");
+    const livingSpent = r.living * (started ? f : 0); cash -= livingSpent;
+    const endTxt = r.surplus >= 0 ? `artan ${tlk(r.surplus)}${r.extraPaid > 0 ? ` → ${tlk(r.extraPaid)} borca, ${tlk(r.surplus - r.extraPaid)} kenara` : " kenara"}` : `açık ${tlk(-r.surplus)}`;
+    // cüzdan
+    const takiTxt = married ? tl(st.taki) : "düğünde gelecek";
+    const carHtml = married
+      ? meter("Araba (" + tlk(r.price) + ")", st.carP >= 1 ? "kredisiz alınabilir" : pctTxt(st.carP), st.carP, st.carP >= 1 ? "good" : "")
+      : meter("Araba", "karar düğünden sonra", Math.min(1, (st.saved + grow(sim.taki, sim, WED_M)) / Math.max(1, R[WED_M].price)), "ghost");
+    // borçlar
+    const debtRows = sim.debts.map((x, i) => {
+      const now = Math.max(0, debtNow(i)), start = Math.max(1, T0s[i]);
+      const closed = now < 1 && T0s[i] > 0;
+      return `<li class="${closed ? "closed" : ""}"><span class="dn">${x.name}</span><b>${closed ? "✓ kapandı" : tl(now)}</b><div class="bar ${closed ? "good" : "warn"}"><i style="width:${(closed ? 100 : now / start * 100).toFixed(1)}%"></i></div></li>`;
+    }).join("");
+    const totalNow = sim.debts.reduce((t, x, i) => t + Math.max(0, debtNow(i)), 0);
+    // sen
+    const nextLvl = LEVELS.find(([h]) => h > st.engH), prevLvl = [...LEVELS].reverse().find(([h]) => h <= st.engH) || LEVELS[0];
+    const engFrac = nextLvl ? (st.engH - prevLvl[0]) / (nextLvl[0] - prevLvl[0]) : 1;
+    document.getElementById("hud").innerHTML = `
+      <div class="hc hc-now">
+        <div class="hn-l"><span class="hn-day">${fmtW.format(d)}${started ? "" : " · bugün"}</span><b class="hn-big">${dd} ${AYLAR[d.getMonth()]} ${d.getFullYear()}</b></div>
+        <div class="hn-r"><span>Dönem ${pi + 1}/3 · ${PHASES[pi][0]}</span><div class="bar"><i style="width:${(pFrac(pi) * 100).toFixed(1)}%"></i></div><small>${nextTxt}</small></div>
+      </div>
+      <div class="hc hc-month">
+        <div class="hc-h"><b>Bu ay · ${AYLAR[d.getMonth()]}</b><span>${dd}/${lastDay}. gün</span></div>
+        <div class="bar thin"><i style="width:${(f * 100).toFixed(1)}%"></i></div>
+        <ul class="ledger">${rowsHtml}<li class="${started ? "ok" : ""}"><span class="dy">⋯</span><span>Market, fatura, ulaşım (ay boyu)</span><b class="neg">−${tlk(livingSpent)} / ${tlk(r.living)}</b></li></ul>
+        <div class="hc-f"><span>Ay sonu: ${endTxt}</span></div>
+      </div>
+      <div class="hc hc-wallet">
+        <div class="hc-h"><b>Cüzdan</b><span>${(SCN[sim.scn] || SCN[0]).n} senaryo</span></div>
+        <div class="big2"><span>Toplam borç</span><b class="${totalNow < 1 ? "good" : "warn"}">${totalNow < 1 ? "Borç yok" : tl(totalNow)}</b></div>
+        <div class="big2"><span>Birikim</span><b>${tl(st.saved)}</b></div>
+        <div class="big2"><span>Takılar</span><b>${takiTxt}</b></div>
+        ${carHtml}
+      </div>
+      <div class="hc hc-debts">
+        <div class="hc-h"><b>Borçlar</b><span>${sim.strat === "small" ? "küçükten başla" : "yüksek faizden başla"}</span></div>
+        <ul class="debts">${debtRows}</ul>
+      </div>
+      <div class="hc hc-me">
+        <div class="hc-h"><b>Sen</b><span>${st.ring === 2 ? "evli" : st.ring === 1 ? "nişanlı" : "nişana hazırlık"}</span></div>
+        ${meter("Enerji", pctTxt(st.energy), st.energy, st.energy > 0.66 ? "good" : st.energy < 0.4 ? "warn" : "")}
+        ${meter("Uyku", st.sleepH.toLocaleString("tr-TR", {maximumFractionDigits: 1}) + " saat", (st.sleepH - 4) / 4, st.sleepH >= 7 ? "good" : "")}
+        ${meter("İngilizce " + st.lvl, nextLvl ? nextLvl[1] + (nextLvl[1] === "B2" ? "'ye " : "'e ") + pctTxt(engFrac) : "hedefte", engFrac)}
+        ${meter("Yeni tanışılan", st.net + " kişi", st.net / 120)}
+        ${meter("Karakalem", st.drawH + " saat", st.drawP)}
+      </div>`;
+    // dönem kartları, grafik ve borç çizelgesinde "bugün" imleci
+    document.querySelectorAll("#phases .phase").forEach((el, i) => { el.classList.toggle("active", i === pi && started); const b = el.querySelector(".ph-prog i"); if (b) b.style.width = (pFrac(i) * 100).toFixed(1) + "%"; });
+    if (chartGeom){
+      const x = chartGeom.padL + chartGeom.iw * (started ? mi + f : 0), xe = chartGeom.W - chartGeom.padR;
+      const fu = document.getElementById("chartFuture"), cl = document.getElementById("chartCur"), ct = document.getElementById("chartCurT");
+      if (fu){ fu.setAttribute("x", x.toFixed(1)); fu.setAttribute("width", Math.max(0, xe - x).toFixed(1)); }
+      if (cl){ cl.setAttribute("x1", x.toFixed(1)); cl.setAttribute("x2", x.toFixed(1)); }
+      if (ct){ ct.setAttribute("x", Math.min(xe - 20, Math.max(chartGeom.padL + 20, x)).toFixed(1)); ct.textContent = fmtS.format(d).slice(0, 5); }
+    }
+    document.getElementById("debtTimeline").style.setProperty("--cur", ((started ? mi + f : 0) / (END_M + 1) * 100).toFixed(2) + "%");
+  }
+  function setupTimeline(o){
+    maxDay = Math.max(1, dayOf(SIM_END));
+    events = buildEvents(o);
+    const ticks = [["Bugün", 0], ["Nişan 30.01", dayOf(NISAN)], ["Düğün 03.07", dayOf(DUGUN)], ["31.12.2027", maxDay]];
+    document.getElementById("tTicks").innerHTML = ticks.map(([t, d], i) => `<span style="left:${(d / maxDay * 100).toFixed(2)}%" class="${i === 0 ? "first" : i === ticks.length - 1 ? "last" : ""}">${t}</span>`).join("");
+  }
+  // Oynatma: hız "saniyede gün"; varsayılan saniyede 2 gün (yıl ~3,5 dakika)
+  let playing = false, speed = 2, lastTick = 0, holdUntil = 0;
+  const playBtn = document.getElementById("playBtn");
+  function setPlaying(v){
+    playing = v;
+    playBtn.textContent = v ? "❚❚ Durdur" : (timeDay !== null && timeDay < maxDay && timeDay > 0 ? "▶ Devam" : "▶ Yaşa");
+    playBtn.setAttribute("aria-pressed", v ? "true" : "false");
+    if (v){ lastTick = 0; requestAnimationFrame(tick); }
+  }
+  function tick(tm){
+    if (!playing || !lastOutcome) return;
+    if (!lastTick) lastTick = tm;
+    const dt = Math.min(1000, tm - lastTick); lastTick = tm;
+    if (tm >= holdUntil){
+      const prev = timeDay;
+      timeDay = Math.min(maxDay, timeDay + dt / 1000 * speed);
+      const hits = events.filter(e => e.day > prev && e.day <= timeDay);
+      if (hits.length){
+        const big = hits.find(e => e.kind === "big");
+        const show = big || hits[hits.length - 1];
+        if (big){ timeDay = big.day; holdUntil = tm + 2800; }
+        toast(show);
+      }
+      renderSelves(lastOutcome);
+      if (timeDay >= maxDay){ setPlaying(false); return; }
+    }
+    requestAnimationFrame(tick);
+  }
+  playBtn.addEventListener("click", () => {
+    if (playing){ setPlaying(false); return; }
+    if (timeDay === null || timeDay >= maxDay){ timeDay = 0; if (lastOutcome) renderSelves(lastOutcome); }
+    holdUntil = 0; setPlaying(true);
+  });
+  document.querySelectorAll("[data-speed]").forEach(b => b.addEventListener("click", () => {
+    speed = +b.dataset.speed;
+    document.querySelectorAll("[data-speed]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  }));
+  document.getElementById("tSlider").addEventListener("input", e => {
+    if (playing) setPlaying(false);
+    const v = +e.target.value; timeDay = v >= maxDay ? null : v;
+    setPlaying(false);
+    if (lastOutcome) renderSelves(lastOutcome);
+  });
+
+  function runSleep(s, weeksT){
+    const need = Math.max(0, SLEEP_GOAL - s.sleep) * 60;
+    const reachW = need === 0 ? 0 : s.step > 0 ? Math.ceil(need / s.step) : null;
+    return {reachW};
+  }
+  function outcome(s){
+    const weeksT = Math.max(0, Math.floor((SIM_END - today) / DAY / 7));
+    const run = simMonths(s);
+    const wed = run.rows[WED_M];
+    const car = {taki: wed.taki, price: wed.price, gap: wed.taki + wed.saved - wed.price,
+      ready: run.carReady === null ? null : run.carReady === WED_M ? DUGUN : monthDate(run.carReady + 1)};
+    const end = run.rows[END_M];
+    const payoffDate = run.payoff === null ? null : run.payoff < 0 ? today : new Date(monthDate(run.payoff).getFullYear(), monthDate(run.payoff).getMonth() + 1, 0);
+    const deficits = run.rows.filter(r => r.deficit).length;
+    const engH = s.eng * weeksT;
+    const funnelM = funnel(s) * (SCN[s.scn] || SCN[0]).fee;
+    let lvl = "A2"; LEVELS.forEach(([h, n]) => { if (engH >= h) lvl = n; });
+    const engDates = s.eng > 0 ? LEVELS.slice(1).map(([h, n]) => ({n, date: new Date(today.getTime() + Math.ceil(h / s.eng) * 7 * DAY)})) : [];
+    const sl = runSleep(s, weeksT);
+    const sleepDate = sl.reachW === null ? null : new Date(today.getTime() + sl.reachW * 7 * DAY);
+    return {weeksT, run, wed, car, end, funnelM, payoffDate, deficits, engH, lvl, engDates, sl, sleepDate,
+      net: Math.round(s.net * weeksT), drawH: Math.round(s.draw * weeksT)};
+  }
+  let proj = {};
+  function badge(el, diff, unit, goodWhenUp){
+    if (Math.abs(diff) < 0.5){ el.textContent = "aynı"; el.className = "d"; return; }
+    const up = diff > 0;
+    el.textContent = (up ? "+" : "−") + unit(Math.abs(diff));
+    el.className = "d " + ((up === goodWhenUp) ? "up" : "down");
+  }
+  function phaseRows(o){
+    const R = o.run.rows;
+    const seg = (a, b, label, event) => {
+      const rows = R.slice(a, b + 1);
+      const startBal = a === 0 ? totalDebt(sim) : R[a - 1].bal, startSav = a === 0 ? 0 : R[a - 1].saved;
+      const last = rows[rows.length - 1];
+      const net = rows.reduce((t, r) => t + r.surplus, 0);
+      const def = rows.filter(r => r.deficit).length;
+      return {label, event, startBal, endBal: last.bal, startSav, endSav: last.saved, net, def};
+    };
+    const jan = 1, jun = Math.min(END_M, WED_M - 1);
+    return [
+      seg(0, 0, "Bugün → 1 Ocak 2027", "Aralık: yıl sonu kapanışı"),
+      seg(jan, jun, "Ocak → Haziran 2027", "30 Ocak nişan · " + LB.client + " yeni ücret"),
+      seg(WED_M, END_M, "Temmuz → Aralık 2027", "3 Temmuz düğün · yeni ev · araba kararı")
+    ];
+  }
+  function renderPhases(o){
+    const rows = phaseRows(o);
+    document.getElementById("phases").innerHTML = rows.map(p => `
+      <div class="phase">
+        <div class="ph-top"><b>${p.label}</b><span>${p.event}</span></div>
+        <div class="ph-prog"><i></i></div>
+        <div class="ph-grid">
+          <div><span>Borç</span><b>${tlk(p.startBal)} → ${p.endBal > 0 ? tlk(p.endBal) : "0"}</b></div>
+          <div><span>Birikim (dönem sonu)</span><b>${tlk(p.endSav)}</b></div>
+          <div><span>Gelir − gider (dönem)</span><b class="${p.net < 0 ? "neg" : ""}">${tlk(p.net)}</b></div>
+          <div><span>Açık veren ay</span><b class="${p.def ? "neg" : ""}">${p.def}</b></div>
+        </div>
+      </div>`).join("");
+  }
+  function runSim(){
+    const o = outcome(sim), b = outcome(Object.assign({}, sim, baseHabits()));
+    const $ = id => document.getElementById(id);
+    $("simTarget").textContent = "31 Aralık 2027'ye " + o.weeksT.toLocaleString("tr-TR") + " hafta";
+    $("oFee").textContent = tl(sim.fee); $("oConv").textContent = "%" + sim.conv; $("oCaseFee").textContent = tl(sim.caseFee);
+    $("rFunnel").textContent = "+" + tl(o.funnelM) + " / ay";
+    $("rFunnelK").textContent = "Yeni görüşmelerden gelen tahsilat (" + sim.lag + " ay gecikmeyle): haftada " + sim.net + " görüşme × %" + sim.conv + " × " + tlk(sim.caseFee);
+    badge($("dFunnel"), o.funnelM - b.funnelM, n => tlk(n), true);
+    document.querySelectorAll("[data-scn]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.scn === sim.scn)));
+    document.querySelectorAll("[data-strat]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.strat === sim.strat))); $("oClient").textContent = tl(sim.client) + " (KDV hariç " + tl(sim.client / KDV) + ")"; $("oNet").textContent = sim.net + " kişi";
+    $("oShare").textContent = "%" + sim.share; $("oTaki").textContent = tl(sim.taki); $("oCar").textContent = tl(sim.car);
+    $("oWed").textContent = tl(sim.wed); $("oInf").textContent = "%" + sim.inf.toLocaleString("tr-TR") + " (yıllık ≈ %" + Math.round((Math.pow(1 + sim.inf / 100, 12) - 1) * 100) + ")";
+    $("oEng").textContent = sim.eng + " sa"; $("oDraw").textContent = sim.draw + " sa";
+    $("oSleep").textContent = sim.sleep.toLocaleString("tr-TR") + " sa"; $("oStep").textContent = sim.step + " dk"; $("oReg").textContent = sim.reg + " gece";
+
+    $("rWed").textContent = (o.wed.bal > 0 ? "Borç " + tlk(o.wed.bal) : "Borçsuz") + " · Birikim " + tlk(o.wed.saved);
+    badge($("dWed"), (o.wed.saved - o.wed.bal) - (b.wed.saved - b.wed.bal), n => tlk(n), true);
+    $("rHome").textContent = tl(o.run.rows[WED_M].surplus + sim.wed);
+    badge($("dHome"), (o.run.rows[WED_M].surplus) - (b.run.rows[WED_M].surplus), n => tlk(n), true);
+    $("rCarK").textContent = "Araba (düğünde): takı " + tlk(o.car.taki) + " + birikim " + tlk(o.wed.saved) + " − fiyat " + tlk(o.car.price);
+    $("rCar").textContent = o.car.gap >= 0 ? "Kredisiz alınabilir, " + tlk(o.car.gap) + " artar" : tlk(-o.car.gap) + " eksik";
+    badge($("dCar"), o.car.gap - b.car.gap, n => tlk(n), true);
+    $("rReady").textContent = o.car.ready ? (o.car.ready.getTime() === DUGUN.getTime() ? "Düğün günü" : MONTHS[o.car.ready.getMonth()] + " " + o.car.ready.getFullYear()) : "2027 içinde değil";
+    const rEl = $("dReady");
+    if (o.car.ready && b.car.ready){ const dm = Math.round((b.car.ready - o.car.ready) / DAY / 30.44); rEl.textContent = dm === 0 ? "aynı" : dm > 0 ? dm + " ay erken" : (-dm) + " ay geç"; rEl.className = "d" + (dm > 0 ? " up" : dm < 0 ? " down" : ""); }
+    else { rEl.textContent = o.car.ready ? "2027'de" : "—"; rEl.className = "d" + (o.car.ready ? " up" : ""); }
+    $("rDebt").textContent = o.payoffDate ? fmt.format(o.payoffDate) : "2027 içinde bitmiyor (kalan " + tlk(o.end.bal) + ")";
+    const dEl = $("dDebt");
+    if (!o.payoffDate || !b.payoffDate){ dEl.textContent = o.payoffDate ? "2027'de biter" : "bitmiyor"; dEl.className = "d " + (o.payoffDate ? "up" : "down"); }
+    else { const dm = Math.round((b.payoffDate - o.payoffDate) / DAY / 30.44); dEl.textContent = dm === 0 ? "aynı" : dm > 0 ? dm + " ay erken" : (-dm) + " ay geç"; dEl.className = "d" + (dm > 0 ? " up" : dm < 0 ? " down" : ""); }
+    $("rDef").textContent = o.deficits + " ay";
+    badge($("dDef"), o.deficits - b.deficits, n => n + " ay", false);
+    $("rInt").textContent = tl(o.run.interestSum);
+    badge($("dInt"), o.run.interestSum - b.run.interestSum, n => tlk(n), false);
+    $("rEnd").textContent = tlk(o.end.saved) + " + takı " + tlk(o.end.taki) + (o.end.bal > 0 ? " · borç " + tlk(o.end.bal) : "");
+    badge($("dEnd"), (o.end.saved - o.end.bal) - (b.end.saved - b.end.bal), n => tlk(n), true);
+    $("rEng").textContent = o.lvl + " · " + Math.round(o.engH) + " saat";
+    badge($("dEng"), Math.round(o.engH - b.engH), n => n + " sa", true);
+    $("rNet").textContent = o.net.toLocaleString("tr-TR") + " kişi";
+    badge($("dNet"), o.net - b.net, n => n + " kişi", true);
+    const sEl = $("dSleep");
+    if (o.sl.reachW === 0){ $("rSleep").textContent = "Zaten 7 saat ya da üstü"; sEl.textContent = "tamam"; sEl.className = "d up"; }
+    else if (o.sleepDate){ $("rSleep").textContent = fmt.format(o.sleepDate); sEl.textContent = o.sl.reachW + " hafta"; sEl.className = "d up"; }
+    else { $("rSleep").textContent = "Yatış saati değişmezse ulaşılmıyor"; sEl.textContent = "kaydırıcıyı dene"; sEl.className = "d"; }
+    $("rDraw").textContent = o.drawH.toLocaleString("tr-TR") + " saat";
+    badge($("dDraw"), o.drawH - b.drawH, n => n + " sa", true);
+
+    renderPhases(o);
+    renderChart(o);
+    renderDebts(o);
+    proj = {};
+    const add = (date, label) => { if (!date || date <= today) return; const p = pos(date); if (p.r < horizon) (proj[key(p.r, p.c)] ||= []).push(label); };
+    add(o.payoffDate, "Faizli borç biter");
+    o.engDates.forEach(x => add(x.date, "İngilizce " + x.n));
+    if (o.sl.reachW) add(o.sleepDate, "Uyku gecede 7 saat");
+    store.set("hh-sim5", sim);
+    lastOutcome = o;
+    setupTimeline(o);
+    renderSelves(o);
+    draw(); showSel();
+  }
+  const levers = {lvFee: "fee", lvClient: "client", lvNet: "net", lvConv: "conv", lvCaseFee: "caseFee", lvShare: "share", lvTaki: "taki", lvCar: "car", lvWed: "wed", lvInf: "inf",
+    lvEng: "eng", lvDraw: "draw", lvSleep: "sleep", lvStep: "step", lvReg: "reg"};
+  const assumes = {aFixed: "fixed", aSalary: "salary", aRentNow: "rentNow", aRentNew: "rentNew", aSpouse: "spouse", aExtra: "extraLiving"};
+  function syncInputs(){ Object.entries(Object.assign({}, levers, assumes)).forEach(([id, k]) => document.getElementById(id).value = sim[k]); }
+  Object.entries(Object.assign({}, levers, assumes)).forEach(([id, k]) => {
+    document.getElementById(id).addEventListener("input", e => { const v = parseFloat(e.target.value); sim[k] = isNaN(v) ? 0 : v; runSim(); });
+  });
+  document.querySelectorAll("[data-scn]").forEach(x => x.addEventListener("click", () => { sim.scn = +x.dataset.scn; runSim(); }));
+  document.querySelectorAll("[data-strat]").forEach(x => x.addEventListener("click", () => { sim.strat = x.dataset.strat; runSim(); }));
+  // Borç tablosu (düzenlenebilir)
+  function buildDebtTable(){
+    const tb = document.getElementById("debtRows");
+    tb.innerHTML = sim.debts.map((d, i) => `<tr><td>${d.name}</td>
+      <td><input type="number" min="0" step="500" data-i="${i}" data-k="bal" value="${Math.round(d.bal)}" aria-label="${d.name} kalan"></td>
+      <td><input type="number" min="0" step="100" data-i="${i}" data-k="pay" value="${Math.round(d.pay)}" aria-label="${d.name} taksit"></td>
+      <td><input type="number" min="0" max="10" step="0.05" data-i="${i}" data-k="rate" value="${d.rate}" aria-label="${d.name} aylık faiz"></td></tr>`).join("");
+    tb.querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => { const v = parseFloat(e.target.value); sim.debts[+e.target.dataset.i][e.target.dataset.k] = isNaN(v) ? 0 : v; runSim(); }));
+  }
+  document.getElementById("debtReset").addEventListener("click", () => { sim.debts = DEBTS.map(d => Object.assign({}, d)); buildDebtTable(); runSim(); });
+  buildDebtTable();
+  // Aylık grafik: çubuk = ayın artanı/açığı, çizgiler = toplam borç ve birikim
+  function renderChart(o){
+    const R = o.run.rows, W = 640, H = 230, padL = 48, padR = 12, padT = 14, padB = 34;
+    const T0 = totalDebt(sim);
+    const maxV = Math.max(T0, ...R.map(r => Math.max(r.bal, r.saved))) * 1.05 || 1;
+    const maxS = Math.max(1, ...R.map(r => Math.abs(r.surplus)));
+    const iw = (W - padL - padR) / R.length;
+    const y = v => padT + (H - padT - padB) * (1 - v / maxV);
+    const ys = v => (H - padB) - (H - padT - padB) * 0.45 * (v / maxS);
+    const xs = i => padL + iw * (i + 0.5);
+    const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    let g = "";
+    [0, 0.25, 0.5, 0.75, 1].forEach(f => { const v = maxV * f; g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${padL - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--mono)" fill="var(--muted)">${Math.round(v / 1000)}k</text>`; });
+    R.forEach((r, i) => {
+      const top = ys(Math.max(0, r.surplus)), bot = ys(Math.min(0, r.surplus));
+      g += `<rect x="${(xs(i) - iw * 0.3).toFixed(1)}" y="${Math.min(top, ys(0)).toFixed(1)}" width="${(iw * 0.6).toFixed(1)}" height="${Math.max(1, Math.abs(ys(r.surplus) - ys(0))).toFixed(1)}" rx="2" fill="${r.surplus < 0 ? "var(--goal)" : "var(--era1)"}" opacity="0.85"><title>${MONTHS[r.d.getMonth()]}: ${tl(r.surplus)}</title></rect>`;
+      g += `<text x="${xs(i).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--muted)">${MONTHS[r.d.getMonth()].slice(0, 3)}</text>`;
+    });
+    const line = (key, color, dash) => `<polyline fill="none" stroke="${color}" stroke-width="2.5" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${R.map((r, i) => xs(i).toFixed(1) + "," + y(r[key]).toFixed(1)).join(" ")}"/>` + `<circle cx="${xs(R.length - 1).toFixed(1)}" cy="${y(R[R.length - 1][key]).toFixed(1)}" r="4" fill="${color}"/>`;
+    g += line("bal", "var(--goal)") + line("saved", "var(--accent)");
+    const wx = xs(WED_M) - iw / 2;
+    g += `<line x1="${wx.toFixed(1)}" x2="${wx.toFixed(1)}" y1="${padT}" y2="${H - padB}" stroke="var(--fg)" stroke-dasharray="3 4" opacity="0.5"/><text x="${(wx + 4).toFixed(1)}" y="${padT + 10}" font-size="10" font-family="var(--mono)" fill="var(--fg)">düğün</text>`;
+    g += `<rect id="chartFuture" x="${W - padR}" y="${padT - 4}" width="0" height="${H - padT - padB + 8}" fill="var(--surface)" opacity="0.62"/>`;
+    g += `<line id="chartCur" x1="0" x2="0" y1="${padT - 4}" y2="${H - padB + 4}" stroke="var(--fg)" stroke-width="1.5"/><text id="chartCurT" x="0" y="${H - 2}" text-anchor="middle" font-size="10" font-weight="600" font-family="var(--mono)" fill="var(--fg)"></text>`;
+    chartGeom = {padL, iw, W, padR};
+    document.getElementById("chart").innerHTML = g;
+  }
+  function renderDebts(o){
+    const n = END_M + 1;
+    document.getElementById("debtTimeline").innerHTML = o.run.closes.map(c => {
+      const end = c.close === null ? n : c.close < 0 ? 0 : c.close + 1;
+      const label = c.close === null ? "2027'de bitmiyor · kalan " + tlk(c.left) : c.close < 0 ? "Kapalı" : MONTHS[monthDate(c.close).getMonth()] + " " + monthDate(c.close).getFullYear() + " sonu kapanır";
+      return `<div class="dt-row"><span class="dt-name">${c.name}</span><div class="dt-track"><div class="dt-bar${c.close === null ? " open" : ""}" style="width:${(end / n * 100).toFixed(1)}%"></div></div><span class="dt-lbl">${label}</span></div>`;
+    }).join("");
+  }
+  document.getElementById("simReset").addEventListener("click", () => { Object.assign(sim, baseHabits()); syncInputs(); runSim(); });
+  syncInputs();
+
+
+  function refresh(){ renderMs(); stats(); runSim(); }
+  window.addEventListener("resize", layout);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { blink = !blink; draw(); }, 900);
+
+  setHorizon(horizon === 90 ? 90 : 80);
+  renderMs(); runSim();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+})();
+</script>
+<script>
+// Uygulama kabuğu: bölümleri sekmelere yerleştir, profil/yedek, çevrimdışı çalışma
+(function(){
+  const H = window.__hh || {LB: {}, P: {}, demo: true};
+  const q = s => document.querySelector(s);
+  const panels = {yasa: q("#tab-yasa"), para: q("#tab-para"), hafta: q("#tab-hafta"), ayar: q("#tab-ayar")};
+  const wrap = q(".wrap"), sim = q(".sim");
+  const simNotes = [...sim.querySelectorAll(":scope > p.note")];
+  panels.yasa.append(q(".sim-head"), q(".app"));
+  if (simNotes[0]) panels.yasa.append(simNotes[0]);
+  if (q(".legend-fig")) panels.yasa.append(q(".legend-fig"));
+  panels.para.append(q("#phases"), q(".viz"), q(".results"));
+  if (simNotes[1]) panels.para.append(simNotes[1]);
+  const setH = q(".set-h"); if (setH) setH.innerHTML = 'Senaryo ayarları <span>oynatırken değiştirebilirsin</span>';
+  panels.ayar.append(setH, q(".levers"), q("#profileTpl").content.cloneNode(true));
+  [...wrap.children].forEach(c => { if (c !== sim) panels.hafta.append(c); });
+  sim.remove(); wrap.remove();
+
+  // Metinler profilden
+  const fmtL = new Intl.DateTimeFormat("tr-TR", {day: "numeric", month: "long", year: "numeric"});
+  const bt = q("#birthTxt"); if (bt) bt.textContent = "Doğum: " + fmtL.format(new Date(H.P.birth + "T00:00:00"));
+  document.querySelectorAll(".lb-client").forEach(e => e.textContent = H.LB.client);
+  if (H.demo) q("#demoBanner").hidden = false;
+
+  // Sekmeler
+  const SUB = {yasa: "bugünden 2027 sonuna, gün gün", para: "dönemler, grafik, borçlar", hafta: "ömrün hafta hafta", ayar: "senaryo, profil, yedek"};
+  function show(tab, keepScroll){
+    if (!panels[tab]) tab = "yasa";
+    Object.entries(panels).forEach(([k, p]) => p.classList.toggle("on", k === tab));
+    document.querySelectorAll(".tabbar button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    q("#topSub").textContent = SUB[tab];
+    try{ localStorage.setItem("hh-tab", tab); }catch(e){}
+    if (!keepScroll) window.scrollTo(0, 0);
+    window.dispatchEvent(new Event("resize"));
+  }
+  document.querySelectorAll(".tabbar button").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { show(b.dataset.goto); const p = q("#profPanel"); if (p) p.scrollIntoView({behavior: "smooth"}); }));
+  let first = "yasa"; try{ first = localStorage.getItem("hh-tab") || "yasa"; }catch(e){}
+  show(first, true);
+
+  // Profil ve yedek
+  const msg = t => { q("#profMsg").textContent = t; };
+  q("#profState").textContent = H.demo
+    ? "Şu an örnek veriler kullanılıyor. Sana verilen kurulum linkini bu telefonda aç ya da kodu aşağıya yapıştır."
+    : "Profilin yüklü: doğum " + fmtL.format(new Date(H.P.birth + "T00:00:00")) + ", " + (H.P.debts || []).length + " borç kalemi.";
+  q("#profLoad").addEventListener("click", () => {
+    try{ H.installProfile(H.decodeProfile(q("#profCode").value)); msg("Profil yüklendi, açılıyor…"); setTimeout(() => location.reload(), 400); }
+    catch(e){ msg("Kod okunamadı. Kodun tamamını kopyaladığından emin ol."); }
+  });
+  q("#bkSave").addEventListener("click", () => {
+    const data = {};
+    try{ for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith("hh-")) data[k] = localStorage.getItem(k); } }catch(e){}
+    const blob = new Blob([JSON.stringify({app: "hayat", v: 1, at: new Date().toISOString(), data}, null, 1)], {type: "application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "hayat-yedek-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    msg("Yedek indirildi. Dosyayı güvenli bir yerde sakla.");
+  });
+  q("#bkFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    f.text().then(txt => {
+      const j = JSON.parse(txt);
+      if (j && j.app === "hayat" && j.data){ Object.entries(j.data).forEach(([k, v]) => localStorage.setItem(k, v)); }
+      else H.installProfile(j);
+      msg("Geri yüklendi, açılıyor…"); setTimeout(() => location.reload(), 400);
+    }).catch(() => msg("Dosya okunamadı."));
+  });
+  q("#bkReset").addEventListener("click", () => {
+    if (!confirm("Bu telefondaki bütün Hayat verileri (profil, notlar, ayarlar) silinecek. Geri alınamaz. Emin misin?")) return;
+    try{ Object.keys(localStorage).filter(k => k.startsWith("hh-")).forEach(k => localStorage.removeItem(k)); }catch(e){}
+    location.reload();
+  });
+
+  // Çevrimdışı çalışma
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+
+</script>
+</body>
+</html>
